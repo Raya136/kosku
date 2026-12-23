@@ -1,0 +1,3103 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>KosKu — Patungan, Piket, dan Stok Kos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#f7efdd;
+    --cream-2:#f1e5cd;
+    --paper:#fffdf6;
+    --ink:#2e1f13;
+    --muted:#6d5843;
+    --faint:#8a7460;
+    --line:#e0d0b2;
+    --line-soft:#eadfc7;
+    --yellow:#eec25a;
+    --yellow-soft:#f8e3a8;
+    --yellow-ink:#6e4d00;
+    --olive:#4c6a2e;
+    --olive-soft:#e6ecd7;
+    --clay:#a13f22;
+    --clay-soft:#f5e0d5;
+    --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+    --sans:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none !important} }
+  body{
+    margin:0; background:var(--cream); color:var(--ink);
+    /* Geseran Shared Axis tidak boleh memunculkan scroll menyamping.
+       clip (bukan hidden) agar tombol melayang tetap bekerja. */
+    overflow-x:clip;
+    font-family:var(--sans); font-size:16px; line-height:1.55;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 0px);
+    -webkit-font-smoothing:antialiased;
+  }
+  button,select,input{font:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--yellow-ink); outline-offset:2px; border-radius:6px}
+  .num{font-variant-numeric:tabular-nums; white-space:nowrap}
+  .wrap{max-width:1140px; margin:0 auto; padding:0 20px}
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+
+  /* ---------- navigasi: tanpa bilah atas ----------
+     Arahan ray: tidak ada bilah navigasi atas maupun menu bawah
+     mobile. Tombol Pengaturan hanya ada di Beranda, menimpa pojok
+     kanan atas gambar hero (dirender di dalam pageBeranda), jadi
+     di Patungan, Piket, Stok, dan Pengaturan tombol itu memang
+     tidak ada. Perpindahan lain
+     lewat titik klik di gambar, kartu/tombol di dalam halaman,
+     dan tombol kembali ke Beranda di atas tiap halaman selain
+     Beranda, jadi tidak ada jalan buntu. */
+  .settings-btn{
+    display:inline-flex; align-items:center; gap:8px; flex:none;
+    min-height:48px; padding:10px 18px; border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    color:var(--ink); font-weight:700; font-size:.95rem;
+  }
+  .settings-btn svg{width:19px; height:19px; flex:none}
+  .settings-btn:hover{background:var(--yellow); border-color:#d9a93a; color:#3d2c00}
+  .badge-contoh{
+    background:var(--yellow); color:#3d2c00; font-weight:700;
+    font-size:.78rem; letter-spacing:.08em; padding:5px 12px; border-radius:999px;
+    border:1px solid #d9a93a; flex:none;
+  }
+  /* Tombol kembali ke Beranda di atas tiap halaman selain Beranda —
+     satu-satunya kontrol navigasi di halaman-halaman itu. */
+  .back-row{padding:18px 0 0}
+  .btn-back{
+    display:inline-flex; align-items:center; gap:8px;
+    min-height:48px; padding:10px 18px; border-radius:999px;
+    border:1px solid var(--line); background:var(--paper);
+    color:var(--ink); font-weight:700; font-size:.95rem;
+  }
+  .btn-back:hover{background:var(--yellow); border-color:#d9a93a; color:#3d2c00}
+  .back-row + .hero{padding-top:22px}
+  .back-row + section{padding-top:20px}
+  @media (max-width:820px){
+    .settings-btn{padding:9px 15px; font-size:.9rem}
+    .back-row{padding-top:12px}
+    .btn-back{padding:9px 15px; font-size:.9rem}
+  }
+
+  .banner{
+    display:none; margin-top:16px; background:var(--clay-soft); border:1px solid #e0b3a0;
+    color:#6e2a15; border-radius:14px; padding:14px 18px; font-size:.93rem;
+    align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .banner.open{display:flex}
+  .banner p{margin:0; flex:1 1 260px}
+
+  /* ---------- shared ---------- */
+  .page{display:none}
+  .page.active{display:block}
+  section{padding:30px 0 6px}
+  .sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:6px; flex-wrap:wrap}
+  h2{font-family:var(--serif); font-weight:600; font-size:clamp(1.55rem,4vw,2rem); line-height:1.15; margin:0}
+  h3{font-family:var(--serif)}
+  .sec-note{margin:0 0 18px; color:var(--muted); font-size:.95rem; max-width:64ch}
+  .panel{background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:8px 20px}
+  @media (min-width:640px){ .panel{padding:10px 26px} }
+  .btn-dark{
+    min-height:44px; padding:9px 20px; border-radius:999px; border:1px solid var(--ink);
+    background:var(--ink); color:var(--cream); font-weight:600; font-size:.95rem;
+  }
+  .btn-dark:hover{background:#45301d}
+  .btn-ghost{
+    min-height:44px; padding:9px 18px; border-radius:999px;
+    border:1px solid var(--line); background:transparent; color:var(--ink); font-weight:600; font-size:.95rem;
+  }
+  .btn-ghost:hover{border-color:var(--ink)}
+  .btn-small{
+    min-height:44px; padding:7px 16px; border-radius:999px;
+    border:1px solid var(--ink); background:transparent; color:var(--ink); font-weight:600; font-size:.9rem;
+  }
+  .btn-small:hover{background:var(--yellow); border-color:#d9a93a; color:#3d2c00}
+  .btn-small.done{background:var(--olive-soft); border-color:#c3d0a5; color:#33471c}
+  .btn-quiet{
+    min-height:44px; padding:7px 14px; border-radius:999px; border:1px solid var(--line);
+    background:transparent; color:var(--muted); font-size:.88rem; font-weight:600;
+  }
+  .btn-quiet:hover{border-color:var(--clay); color:var(--clay)}
+  .pos{color:var(--olive)} .neg{color:var(--clay)} .zero{color:var(--muted)}
+  .empty-note{color:var(--muted); font-size:.95rem; margin:0; padding:18px 0; max-width:56ch}
+
+  .duo{display:grid; gap:0 36px}
+  .duo > section{display:flex; flex-direction:column}
+  #saldo-panel{flex:1; display:flex; flex-direction:column}
+  #saldo-panel .saldo-row{flex:1; display:flex; flex-direction:column; justify-content:center}
+  #bill-panel{flex:1; display:flex; flex-direction:column}
+  #bill-panel .bill{flex:1; display:flex; flex-direction:column; justify-content:center}
+  .form-panel{flex:1; display:flex; flex-direction:column}
+  .form-panel .btn-tambah{margin-top:auto}
+  @media (min-width:960px){
+    .duo{grid-template-columns:1fr 1fr}
+    .duo-bills{grid-template-columns:1.08fr .92fr}
+  }
+
+  /* ---------- beranda ---------- */
+  /* Arahan ray (contoh gambar memanjang disetujui "gassss"):
+     gambar tall tampil apa adanya — tidak ada yang dipotong dan
+     tidak diubah sama sekali — dan gambar itu juga jadi latar
+     sejak tepi atas halaman: tidak ada bidang krem polos
+     terpisah di atasnya. Gambar ditampilkan pada rasio aslinya
+     4:3, lebar penuh tepi-ke-tepi mulai dari tepi atas, lantai
+     halaman kosnya mengisi sampai tepi bawah gambar; di mobile
+     gambar jadi lebih pendek mengikuti lebar layar dan seluruh
+     isinya tetap terlihat.
+     Dilarang di sini: background-size/object-fit cover yang
+     memotong, tinggi 100vh yang memaksa crop, dan overlay
+     gradasi/pudar besar di atas gambar. Satu pengecualian atas
+     permintaan ray: gradasi memudar hanya di pojok kiri atas dan
+     kanan atas (radial dari masing-masing pojok) plus tepi bawah
+     yang memudar membentang penuh menyatu ke krem halaman — lihat
+     .hero-art::after. Tepi tengah atas serta sisi kiri dan kanan
+     gambar tetap jelas tanpa pudar membentang.
+     Teks hero menimpa area
+     langit/atap gambar: label data contoh di pojok kiri atas,
+     tombol Pengaturan (hanya Beranda) di pojok kanan atas, lalu
+     tanggal, headline, dan pil data contoh di tengah atas —
+     terbaca berkat bayangan teks halus, pil kaca kecil, dan pudar
+     di dua pojok atas. Tombol aksi +Tagihan/+Stok berada di area
+     lantai bawah gambar, tengah bawah seperti contoh yang
+     disetujui; kartu ringkasan tetap di bawah hero setelah
+     scroll. Margin negatif
+     calc(50% - 50vw) menarik gambar keluar dari .wrap sampai tepi
+     viewport — bukan kartu/box membulat. Tiga titik klik berlabel
+     menunjuk bendanya: titik Stok di galon kiri, titik Patungan
+     di atas buku cokelat di sebelah kalkulator di meja tengah,
+     dan titik Piket di bagian atas papan jadwal kanan. Pil
+     label Stok menempel rapat di kanan titiknya, label Piket di
+     kiri titiknya di sisi kiri papan, dan label Patungan tepat
+     DI ATAS titiknya — terpusat di atas titik, bukan di samping
+     (lihat .hot-patungan dan .hot-piket di bawah). */
+  .home-head{
+    position:absolute; top:0; left:0; right:0; z-index:3;
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    padding:18px 24px 0;
+    /* Overlay teks tidak boleh menahan klik titik di bawahnya;
+       hanya tombol Pengaturan yang menerima klik. */
+    pointer-events:none;
+  }
+  /* Baris paling atas gambar: label data contoh di kiri, tanggal
+     (pil kaca) di tengah, tombol Pengaturan di kanan. Kolom
+     1fr-auto-1fr menjaga tanggal tepat di tengah halaman, ada
+     atau tidak ada label data contoh. */
+  .home-top{
+    width:100%; display:grid; grid-template-columns:1fr auto 1fr;
+    align-items:center; gap:14px;
+    min-height:48px; margin-bottom:10px;
+  }
+  .home-top .badge-contoh{justify-self:start; white-space:nowrap}
+  .home-top .settings-btn{
+    justify-self:end; pointer-events:auto; white-space:nowrap;
+    background:rgba(255,253,246,.92);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    box-shadow:0 2px 12px rgba(46,31,19,.18);
+  }
+  .home-head h1{
+    font-family:var(--serif); font-weight:600; letter-spacing:-.01em;
+    font-size:clamp(2.4rem,6vw,3.8rem); line-height:1.1; margin:5.2vw 0 0;
+    /* Halo krem halus di belakang huruf agar headline terbaca di
+       atas atap/balkon gambar (tepi atas tengah tidak dipudarkan). */
+    text-shadow:0 1px 0 rgba(255,253,246,.75), 0 0 22px rgba(247,239,221,.95), 0 2px 14px rgba(247,239,221,.8);
+  }
+  .home-date{
+    justify-self:center; margin:0; max-width:100%;
+    font-weight:600; color:var(--yellow-ink); font-size:.95rem; line-height:1.3;
+    background:rgba(255,253,246,.78); border:1px solid rgba(224,208,178,.85);
+    border-radius:999px; padding:4px 14px;
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    box-shadow:0 2px 10px rgba(46,31,19,.14);
+  }
+  .home-sample-note{
+    margin:14px auto 0; max-width:min(92vw,62ch); font-size:.85rem; color:var(--muted);
+    background:rgba(255,253,246,.84); border:1px solid rgba(224,208,178,.9);
+    border-radius:999px; padding:7px 16px;
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    box-shadow:0 2px 12px rgba(46,31,19,.16);
+  }
+  /* Wadah gambar persis rasio aslinya; <img> mengisi lebar penuh
+     dengan tinggi mengikuti rasio, jadi tidak ada crop, tidak ada
+     distorsi, dan satu-satunya lapisan di atasnya gradasi pudar
+     pojok atas + tepi bawah di bawah ini. aspect-ratio
+     juga menjaga posisi persen titik klik stabil sebelum gambar
+     selesai dimuat. */
+  .hero-art{
+    position:relative;
+    margin:0 calc(50% - 50vw);
+    aspect-ratio:4/3;
+  }
+  .hero-art img{width:100%; height:auto; display:block}
+  /* Efek memudar (permintaan ray, model sebelumnya): pojok kiri
+     atas dan kanan atas memudar halus ke krem halaman — dua
+     gradasi radial elips yang berpusat tepat di masing-masing
+     pojok atas (jangkauan ~30% lebar × ~36% tinggi gambar,
+     memudar habis sebelum mencapai tengah), jadi label DATA
+     CONTOH dan tombol Pengaturan duduk di atas pudar pojok
+     atasnya — plus tepi bawah gambar memudar membentang penuh
+     menyatu ke krem (gradasi linear transparan ke krem di
+     sekitar 15% terbawah, di bawah tombol +Tagihan/+Stok yang
+     duduk di lantai gambar). Tepi tengah atas serta sisi kiri
+     dan kanan gambar tetap jelas tanpa pudar membentang.
+     Gambarnya sendiri tetap utuh 4:3 dan tidak dipotong. Lapisan ini
+     di bawah titik klik (z-index 4) dan teks atas (z-index 3)
+     serta tidak menerima klik, jadi teks tetap terbaca dan titik
+     tetap jelas dan bisa diklik. Semua persen terhadap ukuran
+     gambar, jadi di mobile pudarnya ikut mengecil proporsional. */
+  .hero-art::after{
+    content:""; position:absolute; inset:0;
+    z-index:1; pointer-events:none;
+    background:
+      radial-gradient(ellipse 30% 36% at 0% 0%,
+        rgba(247,239,221,.96) 0%,
+        rgba(247,239,221,.72) 30%,
+        rgba(247,239,221,.38) 55%,
+        rgba(247,239,221,.14) 78%,
+        rgba(247,239,221,0) 100%),
+      radial-gradient(ellipse 30% 36% at 100% 0%,
+        rgba(247,239,221,.96) 0%,
+        rgba(247,239,221,.72) 30%,
+        rgba(247,239,221,.38) 55%,
+        rgba(247,239,221,.14) 78%,
+        rgba(247,239,221,0) 100%),
+      linear-gradient(to bottom,
+        rgba(247,239,221,0) 85%,
+        rgba(247,239,221,.3) 91%,
+        rgba(247,239,221,.68) 96%,
+        rgba(247,239,221,1) 100%);
+  }
+  /* Tombol aksi di area lantai bawah gambar, tengah bawah
+     seperti contoh yang disetujui ray — gambarnya sekarang
+     memanjang sampai bawah, jadi tombolnya di atas gambar,
+     bukan lagi di krem di bawah gambar. Di atas lapisan pudar
+     (z-index 1) agar tetap jelas dan bisa diklik. */
+  .quick{
+    position:absolute; left:0; right:0; bottom:3.4%; z-index:4;
+    display:flex; flex-wrap:wrap; justify-content:center; gap:12px;
+    padding:0 16px;
+  }
+
+  /* Titik klik di atas gambar: tombol sungguhan (data-goto,
+     navigasi delegasi yang sama) berupa titik kuning berdenyut
+     halus + label pil, diposisikan persen terhadap .hero-art yang
+     persis 4:3, jadi titik selalu menempel pada benda yang sama
+     di desktop maupun mobile. left/top tombol menunjuk pusat
+     titiknya, dan pil labelnya menempel rapat ke titik itu
+     dengan jarak yang sama (gap 9px) — titik dan label terasa
+     satu pasangan, bukan terpisah jauh. Model, font, dan warna
+     titik maupun label sama untuk ketiganya.
+     Stok: titik di tepi kanan galon, label di kanannya. */
+  .hotspot{
+    /* Di atas overlay teks (z-index 3): di layar kecil pil teks
+       bisa menyentuh tepi label titik, dan titik+labelnya tidak
+       boleh tertutup atau kehilangan klik karenanya. */
+    position:absolute; z-index:4; transform:translateY(-50%);
+    display:inline-flex; align-items:center; gap:9px;
+    min-height:44px; padding:6px; border:0; background:transparent;
+    /* left/top menunjuk pusat titiknya, bukan pusat tombol
+       (dot+label): geser tombol sejauh padding + setengah dot. */
+    margin-left:-14px;
+  }
+  .hot-stok{left:16.5%; top:54%}
+  /* Patungan: titiknya tepat di atas buku cokelat di sebelah
+     kalkulator (53,1%, 63,9%; buku di gambar sekitar
+     x 51,2–55%, y 62,4–65,3%, kalkulatornya di x 45,9–51,1%),
+     dan box labelnya tepat DI ATAS titik itu (arahan ray:
+     "DI ATAS TITIK", bukan di samping) — column-reverse menaruh
+     pil label di atas titik, terpusat segaris dengan titiknya,
+     rapat dengan gap yang sama (9px). left/top tetap menunjuk
+     pusat titiknya: tombol digeser -50% mendatar (titik di
+     tengah lebar tombol, di bawah tengah pil) dan ke atas
+     selebar tinggi tombol dikurangi padding + setengah dot
+     (14px), jadi titik di ujung bawah tombol pas di 63,9%. */
+  .hotspot.hot-patungan{
+    left:53.1%; top:63.9%; flex-direction:column-reverse;
+    margin-left:0; transform:translate(-50%, calc(-100% + 14px));
+  }
+  /* Piket: titiknya menempel di bagian atas papan jadwal
+     (75,8%, 42,5%; papan di gambar sekitar x 73,6–81,8%,
+     y 39,5–55,8%), labelnya rapat di kiri titik itu di sisi
+     kiri papan (row-reverse: pil dulu, baru titik), dengan gap
+     yang sama seperti Stok. left/top tetap menunjuk pusat
+     titiknya: tombol digeser ke kiri selebar dirinya sendiri
+     dikurangi padding + setengah dot (14px), jadi titik di ujung
+     kanan tombol pas di 75,8%. */
+  .hotspot.hot-piket{
+    left:75.8%; top:42.5%; flex-direction:row-reverse;
+    margin-left:0; transform:translate(calc(-100% + 14px), -50%);
+  }
+  /* Titiknya kuning hangat solid utuh — tanpa tengah cokelat dan
+     tanpa cincin krem tebal (dulu border krem 2,5px membuat inti
+     kuningnya kecil dan titiknya terlihat seperti telur/donat).
+     Pemisah dari gambar cukup bayangan lembut + garis putih 1px. */
+  .hot-dot{
+    position:relative; flex:none; width:17px; height:17px; border-radius:50%;
+    background:#eda921; border:0;
+    box-shadow:0 0 0 1px rgba(255,253,246,.7), 0 1px 5px rgba(46,31,19,.4);
+  }
+  .hot-dot::after{
+    content:""; position:absolute; inset:0; border-radius:50%;
+    border:2px solid rgba(237,169,33,.55);
+    animation:hot-pulse 2.8s ease-out infinite;
+  }
+  @keyframes hot-pulse{
+    0%{transform:scale(1); opacity:.55}
+    70%{transform:scale(1.9); opacity:0}
+    100%{transform:scale(1.9); opacity:0}
+  }
+  .hot-label{
+    background:rgba(255,253,246,.95); color:var(--ink);
+    border:1px solid var(--line); border-radius:999px;
+    padding:6px 14px; font-weight:700; font-size:.92rem; line-height:1.2;
+    box-shadow:0 2px 10px rgba(46,31,19,.22); white-space:nowrap;
+  }
+  .hotspot:hover .hot-label, .hotspot:focus-visible .hot-label{
+    background:var(--yellow); border-color:#d9a93a; color:#3d2c00;
+  }
+  .hotspot:hover .hot-dot, .hotspot:focus-visible .hot-dot{background:#e09a12}
+  @media (prefers-reduced-motion: reduce){
+    .hot-dot::after{animation:none; opacity:0}
+  }
+  @media (max-width:760px){
+    /* Mobile: gambar tetap utuh 4:3 selebar layar (lebih pendek
+       mengikuti lebar), tanpa crop; pudar pojok atas + tepi bawahnya sama
+       seperti desktop (persen ukuran gambar). Teks
+       overlay ikut mengecil mengikuti gambar yang pendek —
+       headline, tanggal, dan pil data contoh dirapatkan ke area
+       atas agar tidak bertumpuk dengan label/tombol Pengaturan
+       dan tidak menutupi zona titik klik di bawahnya. */
+    .home-head{padding:10px 14px 0}
+    .home-top{min-height:42px; margin-bottom:4px; gap:10px}
+    .home-top .badge-contoh{font-size:.68rem; padding:5px 10px}
+    .home-top .settings-btn{min-height:42px; padding:8px 14px; font-size:.88rem}
+    .home-date{font-size:.78rem; padding:4px 11px}
+    .home-head h1{font-size:clamp(1.7rem,7.2vw,2.6rem); margin-top:2.4vw}
+    .home-sample-note{margin-top:8px; font-size:.74rem; line-height:1.35; border-radius:16px; padding:5px 13px; max-width:94%}
+    .hotspot{gap:7px; margin-left:-13px}
+    /* Titik Patungan dan Piket di persen gambar yang sama seperti
+       desktop: label Patungan tetap tepat di atas titiknya,
+       label Piket tetap rapat di kiri titiknya (gap 7px di
+       mobile, sama seperti Stok). Dot mobile 14px, jadi geseran
+       tombol Patungan/Piket dikurangi 13px agar pusat titiknya
+       tetap pas di persennya. */
+    .hotspot.hot-patungan{transform:translate(-50%, calc(-100% + 13px))}
+    .hotspot.hot-piket{transform:translate(calc(-100% + 13px), -50%)}
+    .hot-dot{width:14px; height:14px}
+    .hot-label{font-size:.8rem; padding:4px 10px}
+    .quick{bottom:3%; gap:10px}
+    .quick button{min-height:46px; padding:10px 19px; font-size:.92rem}
+  }
+  @media (max-width:480px){
+    /* Ponsel: gambar 4:3 setinggi ~290px di lebar 390, overlay
+       dirapatkan lagi — baris atas lebih ramping (ikon Pengaturan
+       disembunyikan, teksnya tetap), headline dan pil data contoh
+       lebih kecil, supaya seluruh teks selesai di atas zona titik
+       klik Stok/Piket. */
+    .home-head{padding:7px 12px 0}
+    /* Kolom sisi selebar isinya (label/tombol tidak terlipat);
+       pil tanggal di tengah yang menyesuaikan, boleh dua baris. */
+    .home-top{grid-template-columns:auto 1fr auto; min-height:38px; margin-bottom:1px; gap:8px}
+    .home-date{text-align:center}
+    .home-top .badge-contoh{font-size:.64rem; letter-spacing:.05em; padding:4px 9px}
+    .home-top .settings-btn{min-height:38px; padding:7px 12px; font-size:.84rem}
+    .home-top .settings-btn svg{display:none}
+    .home-date{font-size:.68rem; padding:3px 9px; border-radius:14px}
+    .home-head h1{font-size:clamp(1.4rem,6.4vw,1.75rem); line-height:1.08}
+    .home-sample-note{margin-top:5px; font-size:.68rem; line-height:1.3; border-radius:14px; padding:4px 11px}
+  }
+  @media (max-width:400px){
+    .home-head{padding-top:6px}
+    .home-top{min-height:36px}
+    .home-head h1{font-size:1.32rem}
+    .home-sample-note{margin-top:4px; font-size:.64rem; line-height:1.28; padding:4px 10px}
+  }
+  .quick button{
+    display:inline-flex; align-items:center; min-height:48px; padding:11px 22px;
+    border-radius:999px; border:1px solid var(--ink); font-weight:600; font-size:.95rem;
+    background:var(--ink); color:var(--cream);
+  }
+  .quick button.alt{background:var(--paper); color:var(--ink); border:1px solid var(--ink)}
+  .quick button:hover{background:#45301d; color:var(--cream)}
+
+  /* ---------- background zona halaman (Stok, Patungan, Piket) ----------
+     Arahan ray: background tiap halaman seperti Beranda, tapi
+     gambarnya hanya memperlihatkan zonanya sendiri. Untuk Stok
+     ray memilih Pilihan 3: gambar sudut stok lebih dekat
+     (galon, toples beras, mie, sabun, deterjen, tabung gas
+     kuning). Untuk Patungan ray memilih gambar 2: meja
+     patungan lebih dekat dengan dinding krem lapang, meteran
+     listrik, dan router. Untuk Piket ray memilih gambar 3:
+     alat bersih-bersih tertata rapi di dinding krem (sapu,
+     pel, ember kuning, sarung tangan) dengan papan jadwal
+     kecil.
+     Wadahnya memakai .hero-art yang sama, jadi gambar tampil
+     utuh rasio aslinya 16:9, lebar penuh tepi-ke-tepi mulai
+     dari tepi atas halaman, dengan pudar pojok kiri/kanan atas
+     dan tepi bawah yang sama persis seperti Beranda — tidak
+     ada object-fit cover yang memotong bendanya. Tombol
+     kembali di pojok kiri atas dan judul halaman di tengah
+     atas, di dinding krem lapang; isi halaman di bawah gambar
+     tidak berubah. */
+  .hero-art.zone-stok,.hero-art.zone-patungan,.hero-art.zone-piket{aspect-ratio:16/9}
+  .zone-head{
+    position:absolute; top:0; left:0; right:0; z-index:3;
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    padding:18px 24px 0; pointer-events:none;
+  }
+  .zone-head .zone-back{align-self:flex-start; pointer-events:auto}
+  .zone-head .btn-back{
+    background:rgba(255,253,246,.92);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    box-shadow:0 2px 12px rgba(46,31,19,.18);
+  }
+  .zone-head .zone-title{
+    font-family:var(--serif); font-weight:600; letter-spacing:-.01em;
+    font-size:clamp(2.4rem,6vw,3.8rem); line-height:1.1; margin:10px 0 0;
+    text-shadow:0 1px 0 rgba(255,253,246,.75), 0 0 22px rgba(247,239,221,.95), 0 2px 14px rgba(247,239,221,.8);
+  }
+  .zone-art + section{padding-top:20px}
+  .zone-art + .hero{padding-top:20px}
+  @media (max-width:760px){
+    .zone-head{padding:12px 14px 0}
+    .zone-head .zone-title{font-size:1.85rem; margin-top:6px}
+  }
+  .cards{display:grid; gap:16px; margin:28px 0 8px}
+  @media (min-width:760px){ .cards{grid-template-columns:1fr 1fr} }
+  @media (min-width:1020px){ .cards{grid-template-columns:repeat(3,1fr)} .card-wide{grid-column:span 2} }
+  .card{
+    display:flex; flex-direction:column; background:var(--paper); border:1px solid var(--line); border-radius:18px;
+    padding:20px 22px; color:var(--ink); cursor:pointer;
+  }
+  .card:hover{border-color:var(--ink)}
+  .card h3{margin:0 0 4px; font-size:1.08rem; font-weight:700}
+  .card .card-big{
+    font-family:var(--serif); font-weight:700; font-size:1.85rem; line-height:1.15;
+    font-variant-numeric:tabular-nums; margin:6px 0 2px;
+  }
+  .card .card-sub{color:var(--muted); font-size:.92rem; margin:0}
+  .card ul{list-style:none; margin:10px 0 0; padding:0}
+  .card li{
+    display:flex; justify-content:space-between; align-items:baseline; gap:14px;
+    padding:8px 0; font-size:.95rem;
+  }
+  .card li + li{border-top:1px solid var(--line-soft)}
+  .card li .who{font-weight:600}
+  .card li .amt{font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .card .card-link{display:inline-block; margin-top:auto; padding:14px 0 0; border:0; background:transparent; text-align:left; font-weight:600; font-size:.9rem; color:var(--yellow-ink)}
+  .pill{
+    display:inline-block; font-size:.78rem; font-weight:700; letter-spacing:.03em;
+    padding:2px 10px; border-radius:999px; white-space:nowrap;
+  }
+  .pill-low{background:var(--clay-soft); color:#6e2a15}
+  .pill-ok{background:var(--olive-soft); color:#33471c}
+  .pill-done{background:var(--olive-soft); color:#33471c}
+  .pill-wait{background:var(--yellow-soft); color:var(--yellow-ink)}
+
+  /* ---------- hero patungan ---------- */
+  /* Di bawah background zona Patungan: subjudul, anggota,
+     tombol tambah, dan ringkasan — isinya tetap persis. */
+  .hero .lede{
+    margin:0 0 26px; max-width:62ch; color:var(--muted);
+    font-size:1.06rem; line-height:1.7;
+  }
+  .hero{padding:28px 0 8px}
+  .hero-row{display:flex; flex-wrap:wrap; gap:16px 28px; align-items:center}
+  @media (min-width:960px){
+    .hero{padding:34px 0 10px}
+  }
+  .anggota-wrap{display:flex; align-items:center; gap:14px}
+  .anggota{display:flex; align-items:center; flex:none}
+  .anggota span{
+    width:40px; height:40px; border-radius:50%; display:grid; place-items:center;
+    font-family:var(--serif); font-weight:700; font-size:1rem;
+    border:2px solid var(--cream); margin-left:-8px; background:var(--cream-2); color:var(--ink);
+  }
+  .anggota span:first-child{margin-left:0; background:var(--yellow)}
+  .anggota-nama{margin:0; font-size:.92rem; line-height:1.45; color:var(--muted)}
+  .anggota-nama strong{display:block; color:var(--ink)}
+  .anggota-nama .anggota-sub{display:block; text-wrap:balance}
+  @media (max-width:639px){
+    .anggota-wrap{gap:12px}
+    .anggota span{width:36px; height:36px; font-size:.92rem}
+    .anggota-nama{font-size:.88rem}
+  }
+  .cta{
+    display:inline-flex; align-items:center; min-height:48px; padding:12px 24px;
+    border-radius:999px; background:var(--ink); color:var(--cream);
+    text-decoration:none; font-weight:600; font-size:.95rem;
+  }
+  .cta:hover{background:#45301d}
+  .ringkas{
+    margin:30px 0 6px; border-top:2px solid var(--ink); border-bottom:1px solid var(--line);
+    display:grid; grid-template-columns:1fr;
+  }
+  .ringkas > div{padding:14px 2px; display:flex; justify-content:space-between; align-items:baseline; gap:16px}
+  .ringkas > div + div{border-top:1px solid var(--line-soft)}
+  .ringkas dt{font-size:.88rem; color:var(--muted)}
+  .ringkas dd{margin:0; font-family:var(--serif); font-weight:700; font-size:1.35rem; font-variant-numeric:tabular-nums; white-space:nowrap}
+  @media (min-width:760px){
+    .ringkas{grid-template-columns:repeat(3,1fr)}
+    .ringkas > div{flex-direction:column; align-items:flex-start; gap:2px; padding:16px 22px 16px 0}
+    .ringkas > div + div{border-top:0; border-left:1px solid var(--line-soft); padding-left:22px}
+  }
+
+  /* saldo ledger */
+  .saldo-row{padding:16px 0 14px; border-bottom:1px solid var(--line-soft)}
+  .saldo-row:last-of-type{border-bottom:0}
+  .saldo-top{display:flex; align-items:baseline; gap:10px}
+  .saldo-nama{font-family:var(--serif); font-weight:700; font-size:1.15rem}
+  .saldo-status{font-size:.82rem; color:var(--faint)}
+  .saldo-amt{margin-left:auto; font-weight:700; font-size:1.12rem; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .bar{position:relative; height:8px; margin-top:9px; background:var(--line-soft); border-radius:99px}
+  .bar::before{content:""; position:absolute; left:50%; top:-3px; bottom:-3px; width:1px; background:var(--faint)}
+  .bar i{position:absolute; top:0; bottom:0; border-radius:99px; display:block}
+  .bar i.r{left:50%; background:var(--olive)}
+  .bar i.l{right:50%; background:var(--clay)}
+  .saldo-total{
+    display:flex; justify-content:space-between; align-items:baseline; gap:14px;
+    border-top:2px solid var(--ink); padding:14px 0 16px; margin-top:auto;
+  }
+  .saldo-total span{font-size:.9rem; color:var(--muted)}
+  .saldo-total strong{font-family:var(--serif); font-size:1.25rem; font-variant-numeric:tabular-nums}
+  .cek{font-size:.86rem; color:var(--olive); font-weight:600}
+
+  /* transfers + riwayat */
+  .transfer{padding:18px 0; border-bottom:1px solid var(--line-soft)}
+  .transfer:last-child{border-bottom:0}
+  .transfer-line{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+  .transfer-who{font-family:var(--serif); font-size:1.18rem; font-weight:600}
+  .transfer-who .ke{color:var(--faint); font-family:var(--sans); font-size:.88rem; font-weight:500; padding:0 2px}
+  .transfer-amt{margin-left:auto; font-weight:700; font-size:1.15rem; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .btn-bayar{
+    margin-top:10px; min-height:44px; padding:8px 18px; border-radius:999px;
+    border:1px solid var(--ink); background:transparent; color:var(--ink); font-weight:600; font-size:.92rem;
+  }
+  .btn-bayar:hover{background:var(--yellow); border-color:#d9a93a; color:#3d2c00}
+  .lunas{padding:26px 0 24px}
+  .lunas .big{font-family:var(--serif); font-size:1.5rem; font-weight:700; margin:0 0 4px}
+  .lunas p{margin:0; color:var(--muted); font-size:.95rem}
+  .riwayat{
+    margin-top:18px; background:var(--paper); border:1px solid var(--line);
+    border-radius:18px; padding:18px 20px 20px;
+  }
+  @media (min-width:640px){ .riwayat{padding:20px 26px 22px} }
+  .riwayat h3{font-size:1.15rem; margin:0 0 6px}
+  .riwayat-kosong{color:var(--muted); font-size:.95rem; margin:0; max-width:52ch}
+  .hist-row{
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:12px 0; border-bottom:1px solid var(--line-soft); font-size:.95rem;
+  }
+  .hist-row:last-child{border-bottom:0}
+  .hist-check{
+    flex:none; width:24px; height:24px; border-radius:50%; background:var(--olive-soft);
+    color:var(--olive); display:grid; place-items:center; font-size:.85rem; font-weight:700;
+  }
+  .hist-main{flex:1 1 180px; min-width:0}
+  .hist-main small{display:block; color:var(--faint); font-size:.82rem}
+  .hist-amt{font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+
+  /* bills */
+  .bill{padding:18px 0; border-bottom:1px solid var(--line-soft)}
+  .bill:last-child{border-bottom:0}
+  .bill-top{display:flex; align-items:baseline; gap:12px}
+  .bill h3{font-size:1.2rem; margin:0; font-weight:700; overflow-wrap:anywhere}
+  .bill-amt{margin-left:auto; font-weight:700; font-size:1.08rem; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .bill-meta{margin:5px 0 0; font-size:.92rem; color:var(--muted)}
+  .bill-meta strong{color:var(--ink); font-weight:600}
+  .bill-shares{margin:10px 0 0; display:flex; flex-wrap:wrap; gap:6px}
+  .chip{
+    font-size:.84rem; background:var(--cream); border:1px solid var(--line-soft);
+    padding:4px 11px; border-radius:999px; font-variant-numeric:tabular-nums; color:var(--muted);
+  }
+  .chip b{color:var(--ink); font-weight:600}
+  .bill-baru{font-size:.78rem; font-weight:700; letter-spacing:.05em; color:var(--yellow-ink); background:var(--yellow-soft); padding:2px 9px; border-radius:99px; flex:none}
+
+  /* forms */
+  .form-panel{background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:22px 20px 24px}
+  @media (min-width:640px){ .form-panel{padding:26px 28px 28px} }
+  .field{margin-bottom:18px}
+  label.f-label, legend.f-label{display:block; font-weight:600; font-size:.95rem; margin-bottom:7px; padding:0}
+  .f-hint{font-size:.85rem; color:var(--faint); margin:6px 0 0}
+  input[type="text"], input[type="number"], input[type="date"], select{
+    width:100%; min-height:50px; padding:11px 14px; border:1px solid var(--line);
+    border-radius:12px; background:#fff; color:var(--ink); font-size:1rem;
+  }
+  input:focus, select:focus{border-color:var(--ink); outline:none; box-shadow:0 0 0 3px var(--yellow-soft)}
+  input[aria-invalid="true"]{border-color:var(--clay); box-shadow:0 0 0 3px var(--clay-soft)}
+  .nominal-wrap{position:relative}
+  .nominal-wrap .rp{position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--faint); font-weight:600; pointer-events:none}
+  .nominal-wrap input{padding-left:42px; font-variant-numeric:tabular-nums; font-weight:600}
+  fieldset{border:0; margin:0 0 18px; padding:0}
+  .peserta{display:flex; flex-wrap:wrap; gap:8px}
+  .peserta label{
+    display:inline-flex; align-items:center; gap:8px; min-height:46px;
+    padding:8px 16px 8px 12px; border:1px solid var(--line); border-radius:999px;
+    background:#fff; font-weight:600; font-size:.95rem; cursor:pointer; user-select:none;
+  }
+  .peserta label:has(input:checked){background:var(--yellow-soft); border-color:#d9a93a}
+  .peserta input{width:18px; height:18px; accent-color:#8a6400; margin:0; flex:none}
+  .mode-row{display:flex; flex-wrap:wrap; gap:8px}
+  .explicit-row{display:flex; align-items:center; gap:12px; margin-bottom:10px}
+  .explicit-row label{flex:0 0 84px; font-weight:600}
+  .explicit-row .nominal-wrap{flex:1}
+  .preview-bagi{
+    background:var(--cream); border:1px dashed var(--line); border-radius:12px;
+    padding:13px 16px; font-size:.92rem; color:var(--muted); margin-bottom:18px;
+  }
+  .preview-bagi b{color:var(--ink)}
+  .preview-bagi .num{font-weight:600; color:var(--ink)}
+  .preview-bagi .bad{color:var(--clay); font-weight:700}
+  .errors{
+    display:none; background:var(--clay-soft); border:1px solid #e0b3a0; color:#6e2a15;
+    border-radius:12px; padding:13px 16px; margin-bottom:18px; font-size:.93rem;
+  }
+  .errors.open{display:block}
+  .errors p{margin:0 0 4px; font-weight:700}
+  .errors ul{margin:0; padding-left:18px}
+  .sukses{
+    display:none; background:var(--olive-soft); border:1px solid #c3d0a5; color:#33471c;
+    border-radius:12px; padding:13px 16px; margin-bottom:18px; font-size:.93rem;
+  }
+  .sukses.open{display:block}
+  .sukses a,.sukses .inline-link{color:inherit; font-weight:700; padding:4px 0; border:0; background:transparent; text-decoration:underline}
+  .btn-tambah{width:100%; min-height:54px; font-size:1rem; border-radius:14px}
+  .form-grid{display:grid; gap:0 16px}
+  @media (min-width:640px){ .form-grid.cols-2{grid-template-columns:1fr 1fr} .form-grid.cols-3{grid-template-columns:1fr 1fr 1fr} }
+
+  /* remainder explanation */
+  .sisa{margin-top:6px; background:var(--ink); color:#f3e8d2; border-radius:20px; padding:30px 22px}
+  @media (min-width:760px){ .sisa{padding:42px 44px} }
+  .sisa-grid{display:grid; gap:26px}
+  @media (min-width:860px){ .sisa-grid{grid-template-columns:1.05fr .95fr; gap:56px; align-items:center} }
+  .sisa h2{color:#fbf3df}
+  .sisa-lead{margin:12px 0 0; color:#d8c3a5; font-size:1rem; line-height:1.65; max-width:44ch}
+  .sisa-lead strong{color:#fbf3df}
+  .sisa-tutup{margin:18px 0 0; color:#d8c3a5; font-size:1rem; line-height:1.65; max-width:44ch}
+  .sisa-tutup strong{color:#fbf3df}
+  .sisa-rincian{background:rgba(243,232,210,.05); border:1px solid rgba(243,232,210,.16); border-radius:16px; padding:6px 20px}
+  @media (min-width:640px){ .sisa-rincian{padding:8px 24px} }
+  .sisa-row{
+    display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+    padding:14px 0; border-bottom:1px solid rgba(243,232,210,.13); font-size:.97rem; color:#e6d5b8;
+  }
+  .sisa-row .sisa-nama{display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px 10px; min-width:0}
+  .sisa-tag{
+    font-size:.76rem; font-weight:700; letter-spacing:.02em; white-space:nowrap;
+    color:var(--yellow); background:rgba(238,194,90,.16); padding:2px 9px; border-radius:999px;
+  }
+  .sisa-amt{margin-left:auto; font-weight:700; font-size:1.05rem; color:#f3e8d2; font-variant-numeric:tabular-nums; white-space:nowrap; text-align:right}
+  .sisa-row.satu .sisa-amt{color:var(--yellow)}
+  .sisa-row.sisa-total{border-bottom:0; padding:16px 0 14px; color:#fbf3df; font-weight:600}
+  .sisa-total .sisa-amt{font-family:var(--serif); font-size:1.3rem; color:#fbf3df}
+  @media (max-width:639px){
+    .sisa-rincian{padding:4px 16px}
+    .sisa-row{gap:8px; font-size:.88rem}
+    .sisa-row .sisa-nama{flex-wrap:nowrap; gap:7px; white-space:nowrap}
+    .sisa-tag{font-size:.68rem; padding:2px 6px}
+    .sisa-amt{font-size:.98rem}
+  }
+
+  /* ---------- piket ---------- */
+  .week-nav{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px}
+  .week-nav .week-label{font-family:var(--serif); font-weight:700; font-size:1.1rem; margin-right:auto}
+  .task-row{padding:18px 0; border-bottom:1px solid var(--line-soft)}
+  .task-row:last-child{border-bottom:0}
+  .task-top{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+  .task-top h3{margin:0; font-size:1.18rem; font-weight:700}
+  .task-who{color:var(--muted); font-size:.95rem}
+  .task-who strong{color:var(--ink)}
+  .task-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; align-items:center}
+  .swap-box{
+    display:none; margin-top:14px; background:var(--cream); border:1px dashed var(--line);
+    border-radius:12px; padding:14px 16px;
+  }
+  .swap-box.open{display:block}
+  .swap-box label{font-weight:600; font-size:.93rem; display:block; margin-bottom:8px}
+  .swap-row{display:flex; gap:10px; flex-wrap:wrap}
+  .swap-row select{flex:1 1 180px; width:auto}
+  .avatar{
+    width:38px; height:38px; border-radius:50%; display:inline-grid; place-items:center;
+    font-family:var(--serif); font-weight:700; background:var(--cream-2); flex:none;
+    align-self:center;
+  }
+  .task-flex{display:flex; gap:14px; align-items:flex-start}
+  .task-flex .task-main{flex:1; min-width:0}
+
+  /* ---------- stok ---------- */
+  .stock-row{padding:18px 0; border-bottom:1px solid var(--line-soft)}
+  .stock-row:last-child{border-bottom:0}
+  .stock-top{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+  .stock-top h3{margin:0; font-size:1.18rem; font-weight:700}
+  .stock-meta{color:var(--muted); font-size:.9rem}
+  .stock-bar{height:10px; background:var(--line-soft); border-radius:99px; margin:12px 0 4px; position:relative; overflow:hidden}
+  .stock-bar i{position:absolute; left:0; top:0; bottom:0; border-radius:99px; background:var(--olive)}
+  .stock-bar i.low{background:var(--clay)}
+  .stepper{display:inline-flex; align-items:center; gap:4px; margin-left:auto}
+  .stepper button{
+    width:44px; height:44px; border-radius:50%; border:1px solid var(--ink);
+    background:transparent; font-size:1.25rem; font-weight:700; line-height:1; color:var(--ink);
+  }
+  .stepper button:hover{background:var(--yellow); border-color:#d9a93a}
+  .stepper .qty{min-width:74px; text-align:center; font-weight:700; font-variant-numeric:tabular-nums}
+  .shop-row{padding:16px 0; border-bottom:1px solid var(--line-soft)}
+  .shop-row:last-child{border-bottom:0}
+  .buy-box{
+    display:none; margin-top:14px; background:var(--cream); border:1px dashed var(--line);
+    border-radius:12px; padding:16px;
+  }
+  .buy-box.open{display:block}
+
+  /* ---------- pengaturan ----------
+     Empat blok (anggota, jatuh tempo, bahasa, data) dalam satu grid:
+     dua kolom di desktop, satu kolom di mobile. Judul sejajar di garis
+     atas yang sama, catatan penjelasan sama tinggi (dua baris), panel
+     yang lebih pendek meregang mengikuti pasangannya, dan tombol
+     bahasa/data sama-sama dua kolom sama lebar — jadi tidak ada blok
+     yang mulai di titik acak atau tombol yatim sendirian. */
+  .settings-page{padding-top:36px}
+  .settings-page > .sec-note{margin-bottom:10px}
+  .settings-grid{display:grid; gap:34px 40px; margin-top:18px}
+  .settings-block{padding:0; display:flex; flex-direction:column; min-width:0}
+  .settings-block .sec-head{margin-bottom:4px}
+  .settings-title{font-size:1.35rem}
+  .settings-block .sec-note{margin-bottom:16px; line-height:1.55}
+  .settings-block .panel{flex:1; display:flex; flex-direction:column; justify-content:space-evenly}
+  .settings-form{margin-top:16px; flex:none}
+  .settings-form h3{margin:0 0 14px; font-size:1.1rem}
+  @media (min-width:960px){
+    .settings-grid{grid-template-columns:1fr 1fr; gap:42px 40px}
+    /* Catatan selalu setinggi dua baris agar panel/formulir di bawahnya
+       mulai sejajar, berapa pun panjang teksnya. Di lebar menengah
+       teks bisa jadi tiga baris, jadi tingginya ikut tiga baris. */
+    .settings-block .sec-note{min-height:calc(3 * 1.55em)}
+  }
+  @media (min-width:1140px){
+    .settings-block .sec-note{min-height:calc(2 * 1.55em)}
+  }
+  .member-row{
+    display:flex; align-items:center; gap:14px; padding:13px 0;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .member-row:last-child{border-bottom:0}
+  .member-main{flex:1; min-width:0}
+  .member-row .m-name{display:block; font-family:var(--serif); font-weight:700; font-size:1.1rem; line-height:1.3; overflow-wrap:anywhere}
+  .member-row .m-bal{display:block; color:var(--muted); font-size:.9rem; font-variant-numeric:tabular-nums}
+  .member-row .spacer{flex:none}
+  .lang-row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .lang-row button{width:100%}
+  .lang-row button[aria-pressed="true"]{background:var(--ink); color:var(--cream); border-color:var(--ink)}
+  .due-row{
+    display:flex; align-items:center; gap:12px; padding:13px 0;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .due-row:last-child{border-bottom:0}
+  .due-main{flex:1; min-width:0}
+  .due-row .d-name{display:block; font-weight:700; line-height:1.3; overflow-wrap:anywhere}
+  .due-row .d-meta{display:block; color:var(--muted); font-size:.9rem}
+  .due-row .pill{flex:none}
+  .due-row .d-del{flex:none}
+  @media (max-width:520px){
+    .due-row{flex-wrap:wrap}
+    .due-main{flex:1 1 calc(100% - 130px)}
+    .due-row .d-del{margin-left:auto}
+  }
+  .due-fields{display:grid; gap:0 16px}
+  @media (min-width:560px){ .due-fields{grid-template-columns:minmax(0,1fr) 132px} }
+  .data-actions{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .data-actions button{width:100%}
+  .confirm-box{
+    display:none; margin-top:14px; background:var(--clay-soft); border:1px solid #e0b3a0;
+    border-radius:12px; padding:14px 16px; color:#6e2a15; font-size:.93rem;
+  }
+  .confirm-box.open{display:block}
+  .confirm-box p{margin:0 0 12px}
+  .confirm-box .row{display:flex; gap:10px; flex-wrap:wrap}
+
+  /* ---------- animasi masuk: fade up + stagger ---------- */
+  /* Keadaan awal ini hanya dipasang JavaScript (kelas .reveal), jadi
+     tanpa JS konten tetap terlihat. Geraknya kecil dan tenang:
+     geser naik 14px (baris 10px), 0,55 detik, tanpa memantul.
+     Stagger diatur lewat transition-delay per elemen dari JS. */
+  .reveal{
+    opacity:0; transform:translateY(14px);
+    transition:opacity .55s ease-out, transform .55s cubic-bezier(.22,.61,.36,1);
+  }
+  .reveal-row{transform:translateY(10px)}
+  .reveal.is-in{opacity:1; transform:none}
+  @media (prefers-reduced-motion: reduce){
+    .reveal{opacity:1 !important; transform:none !important; transition:none !important}
+    .page-exit{display:none !important}
+  }
+  @media print{ .reveal{opacity:1; transform:none} .page-exit{display:none} }
+
+  /* ---------- transisi halaman: shared axis ----------
+     Saat pindah menu, halaman lama disalin jadi lapisan .page-exit
+     yang bergeser keluar sambil memudar, sementara halaman baru
+     sudah ter-render di bawahnya dan bergeser masuk dari arah
+     berlawanan (arah mengikuti urutan menu). Lapisan keluar murni
+     visual: tidak menerima klik/fokus dan dibuang begitu selesai.
+     Geraknya sendiri dijalankan JavaScript (Web Animations) di
+     navigate(); tanpa JS/reduced-motion halaman langsung berganti. */
+  .page-exit{
+    position:fixed; z-index:30; margin:0; pointer-events:none;
+  }
+  /* Judul halaman yang difokuskan programatis setelah navigasi
+     keyboard bukan elemen interaktif, jadi tanpa cincin fokus. */
+  #app [tabindex="-1"]:focus{outline:none}
+
+  footer{padding:38px 0 46px; color:var(--faint); font-size:.88rem}
+  footer .wrap{border-top:1px solid var(--line); padding-top:18px; display:flex; gap:8px 22px; flex-wrap:wrap; justify-content:space-between}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="banner" id="corrupt-banner" role="alert">
+    <p id="corrupt-text"></p>
+    <button type="button" class="btn-dark" id="corrupt-reset"></button>
+    <button type="button" class="btn-ghost" id="corrupt-dismiss"></button>
+  </div>
+</div>
+
+<main class="wrap" id="app"></main>
+
+<footer>
+  <div class="wrap">
+    <span id="footer-left"></span>
+    <span id="footer-right"></span>
+  </div>
+</footer>
+
+<p class="sr" aria-live="polite" id="announcer"></p>
+<input type="file" id="import-file" accept="application/json,.json" class="sr" aria-hidden="true" tabindex="-1">
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= bahasa ================= */
+  var STR = {
+    id: {
+      nav_beranda:"Beranda", nav_patungan:"Patungan", nav_piket:"Piket", nav_stok:"Stok", nav_pengaturan:"Pengaturan",
+      back_home:"Beranda",
+      sample_badge:"DATA CONTOH",
+      storage_note:"Data contoh untuk dicoba — perubahan tersimpan di browser ini saja.",
+      storage_note_own:"Data kos kamu, tersimpan di browser ini saja.",
+      storage_fail:"Penyimpanan browser tidak tersedia, jadi perubahan hanya bertahan selama halaman ini terbuka.",
+      corrupt_text:"Data tersimpan di browser ini rusak atau versi lama dan tidak bisa dibaca. KosKu menampilkan data contoh agar tidak macet. Reset akan menghapus data rusak itu.",
+      corrupt_reset:"Reset ke data contoh", corrupt_dismiss:"Nanti saja",
+      footer_left:"KosKu — patungan, piket, dan stok satu kos. Nama dan angka contoh diberi label data contoh.",
+      footer_right:"Uang selalu rupiah bulat, saldo selalu berjumlah nol.",
+      // beranda
+      home_title:"Hari ini di KosKu",
+      hero_alt:"Ilustrasi halaman kos: rak galon, gas, dan beras di kiri, meja patungan dengan struk dan kalkulator di tengah, papan jadwal piket dengan sapu dan ember di kanan.",
+      quick_bill:"+ Tagihan", quick_stock:"+ Stok",
+      card_month:"Tagihan bulan ini", card_month_sub:"{n} tagihan tercatat bulan ini",
+      card_unpaid:"Belum lunas", card_all_paid:"Semua lunas",
+      card_all_paid_sub:"Tidak ada yang perlu transfer lagi.",
+      card_outstanding:"masih harus berpindah",
+      card_chores:"Piket minggu ini", card_chores_sub:"{done} dari {total} tugas selesai",
+      card_stock:"Stok menipis", card_stock_ok:"Stok aman",
+      card_stock_ok_sub:"Tidak ada barang di bawah ambang minimum.",
+      card_stock_sub:"{n} barang masuk daftar belanja",
+      card_due:"Jatuh tempo terdekat", card_due_none:"Belum ada jatuh tempo",
+      card_due_none_sub:"Tambahkan tanggal sewa atau tagihan berkala di Pengaturan.",
+      due_today:"hari ini", due_tomorrow:"besok", due_in:"dalam {n} hari",
+      open_patungan:"Buka Patungan", open_piket:"Buka Piket", open_stok:"Buka Stok", open_pengaturan:"Atur jatuh tempo",
+      task_done_pill:"Selesai", task_wait_pill:"Belum",
+      // patungan
+      patungan_alt:"Meja patungan kos: buku catatan, struk, kalkulator, dompet, dan toples koin di atas meja kayu, meteran listrik dan router di dinding krem.",
+      hero_lede:"KosKu mencatat tagihan bersama satu kos, membaginya rata sampai rupiah terakhir, lalu merapikannya jadi transfer yang jelas — tanpa spreadsheet, tanpa debat soal seribu dua ribu.",
+      hero_members_sub:"{n} penghuni, satu buku kas",
+      hero_cta:"Coba tambah tagihan",
+      stat_total:"Total tagihan tercatat", stat_count:"Tagihan", stat_count_val:"{n} tagihan",
+      stat_left:"Masih harus berpindah",
+      saldo_title:"Saldo bersih",
+      saldo_note:"Plus berarti sudah nalangin lebih banyak dan berhak menerima. Minus berarti masih harus membayar.",
+      saldo_pos:"berhak menerima", saldo_neg:"masih harus membayar", saldo_zero:"lunas",
+      saldo_total:"Total saldo semua anggota",
+      saldo_check:"✓ berjumlah nol, tidak ada rupiah yang hilang",
+      saldo_bad:"tidak nol — ada yang salah",
+      settle_title:"Penyelesaian ringkas",
+      settle_note:"Saldo semua orang dirapikan dari yang terbesar dulu, jadi transfernya sedikit dan langsung ke orang yang berhak menerima.",
+      settle_to:"ke", settle_paid_btn:"Tandai sudah dibayar",
+      settle_done_big:"Semua lunas.",
+      settle_done_sub:"Tidak ada yang perlu transfer lagi. Tambah tagihan baru kalau mau mencoba hitungannya lagi.",
+      history_title:"Riwayat pembayaran",
+      history_empty:"Belum ada transfer yang ditandai dibayar. Yang sudah dibayar akan tetap tercatat di sini.",
+      history_paid:"Sudah dibayar", history_cancel:"Batalkan",
+      bills_title:"Tagihan bersama",
+      bills_note:"Yang menalangi dicatat, pesertanya jelas, dan bagian tiap orang selalu berjumlah persis nominal tagihan.",
+      bills_empty:"Belum ada tagihan. Tambahkan tagihan pertama lewat formulir di samping.",
+      bill_paid_by:"Dibayar", bill_participants:"peserta", bill_everyone:"semua anggota",
+      bill_people:"{n} orang", bill_new:"BARU",
+      add_title:"Tambah tagihan",
+      add_note:"Coba masukkan tagihan sendiri — saldo dan penyelesaian langsung dihitung ulang.",
+      f_title:"Judul tagihan", f_title_ph:"Misalnya: Laundry kiloan",
+      f_amount:"Nominal", f_amount_hint:"Rupiah bulat, tanpa sen. Boleh ditulis 100000 atau 100.000.",
+      f_category:"Kategori", f_date:"Tanggal",
+      f_payer:"Dibayar (ditalangi) oleh",
+      f_participants:"Peserta yang ikut patungan",
+      f_participants_hint:"Pembayar tidak harus ikut jadi peserta.",
+      f_mode:"Cara membagi", mode_equal:"Bagi rata", mode_explicit:"Nominal per orang",
+      preview_empty:"Isi nominal dan pilih peserta — pembagian persisnya akan muncul di sini sebelum disimpan.",
+      preview_head:"Pembagian {amt} untuk {n} orang:",
+      preview_sum:"Jumlahnya {amt} — persis nominal tagihan.",
+      preview_diff:"Jumlah bagian {sum}, selisih {diff} dari nominal {amt}. Sesuaikan sampai persis.",
+      add_btn:"Tambah tagihan & hitung ulang",
+      add_foot:"Perubahan tersimpan di browser ini saja. Reset ke data contoh ada di Pengaturan.",
+      err_head:"Belum bisa ditambahkan:",
+      err_title:"Judul tagihan belum diisi.",
+      err_amount_empty:"Nominal belum diisi.",
+      err_amount_format:"Nominal harus rupiah bulat lebih dari nol, tanpa sen atau huruf — misalnya 100000 atau 100.000.",
+      err_amount_zero:"Nominal harus lebih dari Rp0.",
+      err_amount_big:"Nominal terlalu besar untuk prototipe ini (maksimal Rp999.999.999).",
+      err_people:"Peserta patungan belum dipilih — pilih minimal satu orang.",
+      err_explicit_sum:"Jumlah nominal per orang harus persis sama dengan nominal tagihan.",
+      err_explicit_format:"Nominal per orang harus rupiah bulat, boleh Rp0, tanpa sen atau huruf.",
+      added_ok:"Tagihan <strong>{title}</strong> sebesar <strong>{amt}</strong> ditambahkan. Saldo dan penyelesaian sudah dihitung ulang — ",
+      added_link:"lihat saldo terbaru",
+      cat_listrik:"Listrik", cat_air:"Air", cat_internet:"Internet", cat_galon:"Galon",
+      cat_gas:"Gas", cat_kebersihan:"Kebersihan", cat_lainnya:"Lainnya",
+      sisa_title:"Kalau tidak habis dibagi, bagaimana?",
+      sisa_lead:"Contohnya <strong>Rp100.000 untuk 3 orang</strong> — hasil bagi ratanya bukan rupiah bulat, jadi pembagiannya dibuat begini.",
+      sisa_tutup:"Sisa pembagiannya diberikan <strong>satu rupiah per orang, mulai dari peserta paling awal</strong> dalam urutan anggota.",
+      sisa_first:"Peserta pertama", sisa_second:"Peserta kedua", sisa_third:"Peserta ketiga",
+      sisa_tag:"+ sisa Rp1", sisa_total:"Total",
+      announce_paid:"Transfer {from} ke {to} sebesar {amt} ditandai sudah dibayar dan masuk riwayat.",
+      announce_cancel_pay:"Tanda pembayaran dibatalkan. Saldo dan penyelesaian dihitung ulang.",
+      announce_added:"Tagihan {title} ditambahkan. Saldo dan penyelesaian dihitung ulang.",
+      // piket
+      piket_title:"Piket minggu ini",
+      piket_alt:"Sudut piket kos: sapu, pel, ember kuning, sarung tangan, dan papan jadwal kecil tertata rapi di dinding krem.",
+      piket_note:"Tugas berputar otomatis tiap minggu antaranggota, jadi gilirannya adil: dalam satu putaran penuh, setiap orang kebagian setiap tugas sama banyak. Tandai selesai, atau tukar giliran bila berhalangan — tukarnya tercatat.",
+      week_of:"Minggu mulai {date}", this_week:"Minggu ini",
+      prev_week:"← Minggu lalu", next_week:"Minggu depan →", back_week:"Kembali ke minggu ini",
+      task_assignee:"Giliran", task_done_btn:"Tandai selesai", task_undo_btn:"Batalkan selesai",
+      task_swap_btn:"Tukar giliran", task_view_only:"Minggu ini hanya untuk dilihat; tandai selesai dan tukar giliran berlaku di minggu berjalan.",
+      swap_label:"Tukar giliran {task} ({from}) dengan:",
+      swap_confirm:"Tukar", swap_cancel:"Batal",
+      piket_empty:"Belum ada tugas piket. Tambahkan tugas pertama di bawah.",
+      add_task_title:"Tambah tugas piket",
+      f_task:"Nama tugas", f_task_ph:"Misalnya: Siram tanaman",
+      add_task_btn:"Tambah tugas",
+      err_task:"Nama tugas belum diisi.",
+      chore_history_title:"Riwayat piket",
+      chore_history_empty:"Belum ada piket yang ditandai selesai atau ditukar.",
+      chore_done_log:"{member} menyelesaikan {task}",
+      chore_swap_log:"{from} menukar {task} dengan {to}",
+      announce_chore_done:"{task} ditandai selesai oleh {member}.",
+      announce_chore_undo:"Tanda selesai {task} dibatalkan.",
+      announce_swap:"Giliran {task} ditukar: sekarang {to}.",
+      announce_task_added:"Tugas piket {task} ditambahkan ke rotasi.",
+      delete_task:"Hapus tugas",
+      // stok
+      stok_title:"Stok bersama",
+      stok_alt:"Sudut stok kos: galon air, toples beras, mie instan, sabun, dan deterjen di atas rak kayu, tabung gas kuning di depannya.",
+      stok_note:"Barang yang jumlahnya mencapai atau di bawah ambang minimum otomatis masuk daftar belanja, jadi tidak ada yang kaget saat galon kosong tengah malam.",
+      stock_min:"ambang minimum {n} {unit}",
+      stock_low_pill:"Menipis", stock_ok_pill:"Aman",
+      stock_empty:"Belum ada barang bersama. Tambahkan barang pertama di bawah.",
+      add_stock_title:"Tambah barang",
+      f_item:"Nama barang", f_item_ph:"Misalnya: Beras",
+      f_qty:"Jumlah awal", f_unit:"Satuan", f_unit_ph:"galon, kg, botol…",
+      f_min:"Ambang minimum",
+      add_stock_btn:"Tambah barang",
+      err_item:"Nama barang belum diisi.",
+      err_qty:"Jumlah harus bilangan bulat nol atau lebih.",
+      err_min:"Ambang minimum harus bilangan bulat nol atau lebih.",
+      shop_title:"Daftar belanja",
+      shop_note:"Otomatis dari stok yang menipis. Setelah membeli, catat di sini — stok bertambah dan biayanya langsung jadi tagihan patungan semua anggota.",
+      shop_empty:"Daftar belanja kosong. Semua stok di atas ambang minimum.",
+      shop_need:"tersisa {qty} {unit}, ambang {min}",
+      buy_btn:"Sudah beli",
+      buy_qty:"Jumlah dibeli", buy_price:"Total harga", buy_payer:"Dibayar oleh",
+      buy_save:"Simpan pembelian & buat tagihan", buy_cancel:"Batal",
+      err_buy_qty:"Jumlah dibeli harus bilangan bulat lebih dari nol.",
+      err_buy_price:"Total harga harus rupiah bulat lebih dari nol.",
+      announce_stock:"Stok {item} sekarang {qty} {unit}.",
+      announce_bought:"{item} dibeli, stok bertambah, dan tagihan patungan dibuat.",
+      announce_item_added:"Barang {item} ditambahkan ke stok bersama.",
+      delete_item:"Hapus",
+      // pengaturan
+      set_title:"Pengaturan",
+      set_note:"Anggota kos, bahasa, jatuh tempo berkala, dan data tersimpan diatur di sini.",
+      members_title:"Anggota kos",
+      members_note:"Anggota baru ikut rotasi piket dan bisa dipilih di tagihan. Bisa dihapus hanya bila saldo nol dan belum tercatat di tagihan atau pembayaran.",
+      member_balance:"saldo {amt}",
+      add_member_title:"Tambah anggota",
+      f_member:"Nama anggota", f_member_ph:"Misalnya: Rani",
+      add_member_btn:"Tambah anggota",
+      err_member_empty:"Nama anggota belum diisi.",
+      err_member_dup:"Nama itu sudah ada di daftar anggota.",
+      err_member_last:"Kos harus punya minimal satu anggota.",
+      delete_member:"Hapus",
+      cant_delete_balance:"{name} belum bisa dihapus: saldonya {amt}, harus nol dulu.",
+      cant_delete_used:"{name} belum bisa dihapus: sudah tercatat di tagihan atau pembayaran.",
+      announce_member_added:"Anggota {name} ditambahkan.",
+      announce_member_deleted:"Anggota {name} dihapus.",
+      lang_title:"Bahasa",
+      lang_note:"Seluruh antarmuka berubah mengikuti pilihan ini. Format rupiah dan tanggal ikut menyesuaikan.",
+      dues_title:"Jatuh tempo berkala",
+      dues_note:"Tanggal sewa dan tagihan bulanan. Hitung mundurnya tampil di Beranda; pengingat hanya di aplikasi ini.",
+      due_day_label:"tanggal {day} tiap bulan",
+      add_due_title:"Tambah jatuh tempo",
+      f_due_name:"Nama", f_due_name_ph:"Misalnya: Sewa kos",
+      f_due_day:"Tanggal (1–31)",
+      add_due_btn:"Tambah jatuh tempo",
+      err_due_name:"Nama jatuh tempo belum diisi.",
+      err_due_day:"Tanggal harus bilangan bulat 1 sampai 31.",
+      announce_due_added:"Jatuh tempo {name} ditambahkan.",
+      data_title:"Data",
+      data_note:"Semua data hanya ada di browser ini. Ekspor JSON untuk cadangan, impor untuk memulihkan di browser lain.",
+      export_btn:"Ekspor JSON", import_btn:"Impor JSON",
+      import_ok:"Data berhasil diimpor.",
+      import_fail:"File itu bukan data KosKu yang valid, jadi tidak ada yang diubah.",
+      reset_btn:"Reset ke data contoh",
+      reset_confirm:"Kembalikan ke data contoh awal? Semua perubahan yang kamu buat akan dihapus.",
+      empty_btn:"Mulai dari kosong",
+      empty_confirm:"Kosongkan semua catatan (tagihan, piket, stok, jatuh tempo)? Anggota tetap dipertahankan.",
+      confirm_yes:"Ya, lanjutkan", confirm_no:"Batal",
+      announce_reset:"Data dikembalikan ke data contoh awal.",
+      announce_empty:"Semua catatan dikosongkan. Anggota dipertahankan.",
+      announce_lang:"Bahasa diganti ke Indonesia."
+    },
+    en: {
+      nav_beranda:"Home", nav_patungan:"Split bills", nav_piket:"Chores", nav_stok:"Stock", nav_pengaturan:"Settings",
+      back_home:"Home",
+      sample_badge:"SAMPLE DATA",
+      storage_note:"Sample data to try — changes are saved in this browser only.",
+      storage_note_own:"Your house data, saved in this browser only.",
+      storage_fail:"Browser storage is unavailable, so changes only last while this page is open.",
+      corrupt_text:"The data saved in this browser is corrupted or from an older version and cannot be read. KosKu is showing sample data so it does not get stuck. Resetting will remove the broken data.",
+      corrupt_reset:"Reset to sample data", corrupt_dismiss:"Not now",
+      footer_left:"KosKu — shared bills, chores, and stock for one boarding house. Sample names and figures are labeled as sample data.",
+      footer_right:"Money is always whole rupiah, and balances always sum to zero.",
+      home_title:"Today at KosKu",
+      hero_alt:"Illustration of a boarding-house courtyard: a shelf with a water gallon, gas canister, and rice on the left, a bill-splitting table with receipts and a calculator in the middle, and a chore schedule board with a broom and bucket on the right.",
+      quick_bill:"+ Bill", quick_stock:"+ Stock",
+      card_month:"Bills this month", card_month_sub:"{n} bills recorded this month",
+      card_unpaid:"Still to settle", card_all_paid:"All settled",
+      card_all_paid_sub:"Nobody needs to transfer anything.",
+      card_outstanding:"still has to move",
+      card_chores:"Chores this week", card_chores_sub:"{done} of {total} tasks done",
+      card_stock:"Low stock", card_stock_ok:"Stock is fine",
+      card_stock_ok_sub:"Nothing is at or below its minimum level.",
+      card_stock_sub:"{n} items on the shopping list",
+      card_due:"Nearest due date", card_due_none:"No due dates yet",
+      card_due_none_sub:"Add rent or recurring bill dates in Settings.",
+      due_today:"today", due_tomorrow:"tomorrow", due_in:"in {n} days",
+      open_patungan:"Open Split bills", open_piket:"Open Chores", open_stok:"Open Stock", open_pengaturan:"Manage due dates",
+      task_done_pill:"Done", task_wait_pill:"Pending",
+      patungan_alt:"The boarding house bill-splitting table: a notebook, receipts, a calculator, a wallet, and a coin jar on a wooden table, with an electricity meter and router on the cream wall.",
+      hero_lede:"KosKu records a boarding house's shared bills, splits them evenly down to the last rupiah, and tidies them into clear transfers — no spreadsheet, no arguing over a thousand or two.",
+      hero_members_sub:"{n} housemates, one ledger",
+      hero_cta:"Try adding a bill",
+      stat_total:"Total bills recorded", stat_count:"Bills", stat_count_val:"{n} bills",
+      stat_left:"Still has to move",
+      saldo_title:"Net balances",
+      saldo_note:"Positive means they fronted more and should receive. Negative means they still have to pay.",
+      saldo_pos:"should receive", saldo_neg:"still has to pay", saldo_zero:"settled",
+      saldo_total:"Total of all balances",
+      saldo_check:"✓ sums to zero, no rupiah lost",
+      saldo_bad:"not zero — something is wrong",
+      settle_title:"Tidy settlement",
+      settle_note:"Everyone's balance is settled largest-first, so there are few transfers and they go straight to whoever should receive.",
+      settle_to:"to", settle_paid_btn:"Mark as paid",
+      settle_done_big:"All settled.",
+      settle_done_sub:"Nobody needs to transfer anything. Add a new bill to try the maths again.",
+      history_title:"Payment history",
+      history_empty:"No transfer has been marked paid yet. Paid ones stay recorded here.",
+      history_paid:"Paid", history_cancel:"Undo",
+      bills_title:"Shared bills",
+      bills_note:"Who fronted it is recorded, participants are clear, and everyone's share always adds up to exactly the bill total.",
+      bills_empty:"No bills yet. Add the first one with the form beside this.",
+      bill_paid_by:"Paid by", bill_participants:"participants", bill_everyone:"everyone",
+      bill_people:"{n} people", bill_new:"NEW",
+      add_title:"Add a bill",
+      add_note:"Try entering your own bill — balances and settlement recalculate right away.",
+      f_title:"Bill title", f_title_ph:"For example: Laundry",
+      f_amount:"Amount", f_amount_hint:"Whole rupiah, no cents. Write 100000 or 100.000.",
+      f_category:"Category", f_date:"Date",
+      f_payer:"Paid (fronted) by",
+      f_participants:"Who shares this bill",
+      f_participants_hint:"The payer does not have to be a participant.",
+      f_mode:"How to split", mode_equal:"Split evenly", mode_explicit:"Amount per person",
+      preview_empty:"Enter an amount and pick participants — the exact split will appear here before saving.",
+      preview_head:"Splitting {amt} among {n} people:",
+      preview_sum:"The shares add up to {amt} — exactly the bill total.",
+      preview_diff:"Shares add up to {sum}, {diff} away from the {amt} total. Adjust until exact.",
+      add_btn:"Add bill & recalculate",
+      add_foot:"Changes are saved in this browser only. Resetting to sample data lives in Settings.",
+      err_head:"Cannot add yet:",
+      err_title:"The bill title is empty.",
+      err_amount_empty:"The amount is empty.",
+      err_amount_format:"The amount must be whole rupiah above zero, no cents or letters — for example 100000 or 100.000.",
+      err_amount_zero:"The amount must be more than Rp0.",
+      err_amount_big:"That amount is too large for this prototype (maximum Rp999,999,999).",
+      err_people:"No participants picked — choose at least one person.",
+      err_explicit_sum:"The per-person amounts must add up to exactly the bill total.",
+      err_explicit_format:"Per-person amounts must be whole rupiah, Rp0 allowed, no cents or letters.",
+      added_ok:"Bill <strong>{title}</strong> for <strong>{amt}</strong> added. Balances and settlement recalculated — ",
+      added_link:"see the new balances",
+      cat_listrik:"Electricity", cat_air:"Water", cat_internet:"Internet", cat_galon:"Water gallon",
+      cat_gas:"Gas", cat_kebersihan:"Cleaning", cat_lainnya:"Other",
+      sisa_title:"What if it does not divide evenly?",
+      sisa_lead:"Take <strong>Rp100,000 among 3 people</strong> — the even share is not a whole rupiah, so the split is made like this.",
+      sisa_tutup:"The remainder is given out <strong>one rupiah per person, starting from the earliest participant</strong> in member order.",
+      sisa_first:"First participant", sisa_second:"Second participant", sisa_third:"Third participant",
+      sisa_tag:"+ Rp1 remainder", sisa_total:"Total",
+      announce_paid:"Transfer from {from} to {to} of {amt} marked paid and added to history.",
+      announce_cancel_pay:"Payment mark undone. Balances and settlement recalculated.",
+      announce_added:"Bill {title} added. Balances and settlement recalculated.",
+      piket_title:"Chores this week",
+      piket_alt:"The boarding house chore corner: a broom, mop, yellow bucket, gloves, and a small schedule board neatly arranged against a cream wall.",
+      piket_note:"Tasks rotate automatically each week among members, so turns stay fair: over a full cycle everyone gets every task equally often. Mark tasks done, or swap a turn when you cannot — swaps are recorded.",
+      week_of:"Week starting {date}", this_week:"This week",
+      prev_week:"← Last week", next_week:"Next week →", back_week:"Back to this week",
+      task_assignee:"Turn:", task_done_btn:"Mark done", task_undo_btn:"Undo done",
+      task_swap_btn:"Swap turn", task_view_only:"This week is view-only; marking done and swapping apply to the current week.",
+      swap_label:"Swap {task} ({from}) with:",
+      swap_confirm:"Swap", swap_cancel:"Cancel",
+      piket_empty:"No chore tasks yet. Add the first one below.",
+      add_task_title:"Add a chore task",
+      f_task:"Task name", f_task_ph:"For example: Water the plants",
+      add_task_btn:"Add task",
+      err_task:"The task name is empty.",
+      chore_history_title:"Chore history",
+      chore_history_empty:"No chore has been marked done or swapped yet.",
+      chore_done_log:"{member} finished {task}",
+      chore_swap_log:"{from} swapped {task} with {to}",
+      announce_chore_done:"{task} marked done by {member}.",
+      announce_chore_undo:"Done mark for {task} undone.",
+      announce_swap:"{task} turn swapped: now {to}.",
+      announce_task_added:"Chore task {task} added to the rotation.",
+      delete_task:"Delete task",
+      stok_title:"Shared stock",
+      stok_alt:"The boarding house stock corner: a water gallon, a rice jar, instant noodles, soap, and detergent on a wooden shelf, a yellow gas canister in front.",
+      stok_note:"Items at or below their minimum level go on the shopping list automatically, so nobody is surprised by an empty water gallon at midnight.",
+      stock_min:"minimum level {n} {unit}",
+      stock_low_pill:"Low", stock_ok_pill:"OK",
+      stock_empty:"No shared items yet. Add the first one below.",
+      add_stock_title:"Add an item",
+      f_item:"Item name", f_item_ph:"For example: Rice",
+      f_qty:"Starting quantity", f_unit:"Unit", f_unit_ph:"gallon, kg, bottle…",
+      f_min:"Minimum level",
+      add_stock_btn:"Add item",
+      err_item:"The item name is empty.",
+      err_qty:"Quantity must be a whole number, zero or more.",
+      err_min:"Minimum level must be a whole number, zero or more.",
+      shop_title:"Shopping list",
+      shop_note:"Built automatically from low stock. After buying, record it here — stock goes up and the cost becomes a bill split among everyone.",
+      shop_empty:"The shopping list is empty. All stock is above its minimum level.",
+      shop_need:"{qty} {unit} left, minimum {min}",
+      buy_btn:"Bought it",
+      buy_qty:"Quantity bought", buy_price:"Total price", buy_payer:"Paid by",
+      buy_save:"Save purchase & create bill", buy_cancel:"Cancel",
+      err_buy_qty:"Quantity bought must be a whole number above zero.",
+      err_buy_price:"Total price must be whole rupiah above zero.",
+      announce_stock:"{item} stock is now {qty} {unit}.",
+      announce_bought:"{item} bought, stock increased, and a split bill created.",
+      announce_item_added:"{item} added to shared stock.",
+      delete_item:"Delete",
+      set_title:"Settings",
+      set_note:"House members, language, recurring due dates, and saved data are managed here.",
+      members_title:"House members",
+      members_note:"New members join the chore rotation and can be picked on bills. Removal needs a zero balance and no bill or payment records.",
+      member_balance:"balance {amt}",
+      add_member_title:"Add a member",
+      f_member:"Member name", f_member_ph:"For example: Rani",
+      add_member_btn:"Add member",
+      err_member_empty:"The member name is empty.",
+      err_member_dup:"That name is already on the member list.",
+      err_member_last:"The house needs at least one member.",
+      delete_member:"Remove",
+      cant_delete_balance:"{name} cannot be removed yet: balance is {amt}, it must be zero first.",
+      cant_delete_used:"{name} cannot be removed: already recorded on a bill or payment.",
+      announce_member_added:"Member {name} added.",
+      announce_member_deleted:"Member {name} removed.",
+      lang_title:"Language",
+      lang_note:"The whole interface follows this choice. Rupiah and date formats adjust too.",
+      dues_title:"Recurring due dates",
+      dues_note:"Rent and monthly bill dates. The countdown shows on Home; reminders live inside this app only.",
+      due_day_label:"day {day} every month",
+      add_due_title:"Add a due date",
+      f_due_name:"Name", f_due_name_ph:"For example: Rent",
+      f_due_day:"Day of month (1–31)",
+      add_due_btn:"Add due date",
+      err_due_name:"The due date name is empty.",
+      err_due_day:"The day must be a whole number from 1 to 31.",
+      announce_due_added:"Due date {name} added.",
+      data_title:"Data",
+      data_note:"All data lives in this browser only. Export JSON as a backup, import to restore it in another browser.",
+      export_btn:"Export JSON", import_btn:"Import JSON",
+      import_ok:"Data imported successfully.",
+      import_fail:"That file is not valid KosKu data, so nothing was changed.",
+      reset_btn:"Reset to sample data",
+      reset_confirm:"Return to the original sample data? Every change you made will be deleted.",
+      empty_btn:"Start empty",
+      empty_confirm:"Clear all records (bills, chores, stock, due dates)? Members are kept.",
+      confirm_yes:"Yes, continue", confirm_no:"Cancel",
+      announce_reset:"Data returned to the original sample data.",
+      announce_empty:"All records cleared. Members kept.",
+      announce_lang:"Language switched to English."
+    }
+  };
+
+  /* ================= inti hitungan (murni, bisa diuji) ================= */
+  /*CORE-START*/
+  function sharesCalc(amount, people){
+    var base = Math.floor(amount / people.length);
+    var sisa = amount - base * people.length;
+    return people.map(function(name, i){
+      return { name:name, amount: base + (i < sisa ? 1 : 0) };
+    });
+  }
+  function settlementCalc(bal, members){
+    function byMember(a,b){ return members.indexOf(a.name)-members.indexOf(b.name); }
+    var debtors = members.filter(function(m){return bal[m]<0;})
+      .map(function(m){return {name:m, left:-bal[m]};})
+      .sort(function(a,b){ return b.left-a.left || byMember(a,b); });
+    var creditors = members.filter(function(m){return bal[m]>0;})
+      .map(function(m){return {name:m, left:bal[m]};})
+      .sort(function(a,b){ return b.left-a.left || byMember(a,b); });
+    var out=[], i=0, j=0;
+    while(i<debtors.length && j<creditors.length){
+      var amt = Math.min(debtors[i].left, creditors[j].left);
+      if(amt>0) out.push({from:debtors[i].name, to:creditors[j].name, amount:amt});
+      debtors[i].left -= amt; creditors[j].left -= amt;
+      if(debtors[i].left===0) i++;
+      if(creditors[j].left===0) j++;
+    }
+    return out;
+  }
+  /* Rotasi piket: tugas ke-i pada minggu ke-w jatuh ke anggota (i+w) mod n.
+     Tiap minggu semua giliran bergeser satu, jadi dalam n minggu setiap
+     anggota mengerjakan setiap tugas tepat sekali — adil. */
+  function assignIndex(taskIndex, weekIndex, memberCount){
+    var v = (taskIndex + weekIndex) % memberCount;
+    return v < 0 ? v + memberCount : v;
+  }
+  /* Jatuh tempo bulanan berikutnya (termasuk hari ini).
+     today: {y,m,d} dengan m 0-11. Mengembalikan {y,m,d,days}. */
+  function nextDue(day, today){
+    function clamp(y, m){
+      var last = new Date(Date.UTC(y, m+1, 0)).getUTCDate();
+      return Math.min(day, last);
+    }
+    var y = today.y, m = today.m, d = clamp(y, m);
+    if(d < today.d){
+      m += 1; if(m > 11){ m = 0; y += 1; }
+      d = clamp(y, m);
+    }
+    var days = Math.round((Date.UTC(y,m,d) - Date.UTC(today.y,today.m,today.d)) / 86400000);
+    return { y:y, m:m, d:d, days:days };
+  }
+  /*CORE-END*/
+
+  /* ================= data ================= */
+  var KEY = "kosku-v2";
+  var OLD_KEY = "kosku-prototipe-patungan-v1";
+  var CATEGORIES = ["listrik","air","internet","galon","gas","kebersihan","lainnya"];
+  var storageOK = true;
+  var corruptFound = false;
+
+  function uid(p){ return p+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,8); }
+  function todayParts(){
+    var n = new Date();
+    return { y:n.getFullYear(), m:n.getMonth(), d:n.getDate() };
+  }
+  function isoDate(y,m,d){
+    function p(x){ return (x<10?"0":"")+x; }
+    return y+"-"+p(m+1)+"-"+p(d);
+  }
+  function sampleDate(day){
+    var t = todayParts();
+    return isoDate(t.y, t.m, Math.min(day, t.d));
+  }
+
+  function sample(){
+    return {
+      version: 2,
+      lang: "id",
+      sample: true,
+      members: ["Ray","Dina","Budi","Sari"],
+      bills: [
+        {id:"contoh-listrik", title:"Listrik", category:"listrik", date:sampleDate(3),
+         amount:360000, payer:"Ray", participants:["Ray","Dina","Budi","Sari"], mode:"equal", explicit:{}, contoh:true},
+        {id:"contoh-internet", title:"Internet", category:"internet", date:sampleDate(5),
+         amount:300000, payer:"Dina", participants:["Ray","Dina","Sari"], mode:"equal", explicit:{}, contoh:true},
+        {id:"contoh-galon", title:"Galon + gas", category:"galon", date:sampleDate(8),
+         amount:100000, payer:"Budi", participants:["Ray","Dina","Budi","Sari"], mode:"equal", explicit:{}, contoh:true}
+      ],
+      payments: [],
+      tasks: [
+        {id:"tugas-dapur", name:"Bersihkan dapur"},
+        {id:"tugas-kamar-mandi", name:"Sikat kamar mandi"},
+        {id:"tugas-sampah", name:"Buang sampah"},
+        {id:"tugas-teras", name:"Sapu teras"}
+      ],
+      choreDone: {},
+      choreOverrides: {},
+      choreLog: [],
+      stock: [
+        {id:"stok-galon", name:"Galon", qty:1, unit:"galon", min:2},
+        {id:"stok-gas", name:"Gas LPG 3 kg", qty:1, unit:"tabung", min:1},
+        {id:"stok-beras", name:"Beras", qty:4, unit:"kg", min:3},
+        {id:"stok-sabun", name:"Sabun cuci piring", qty:2, unit:"botol", min:1},
+        {id:"stok-tisu", name:"Tisu", qty:5, unit:"rol", min:2}
+      ],
+      dues: [
+        {id:"tempo-sewa", name:"Sewa kos", day:1},
+        {id:"tempo-internet", name:"Internet", day:20}
+      ]
+    };
+  }
+
+  function isStr(x, max){ return typeof x==="string" && x.trim().length>0 && x.length<=(max||200); }
+  function isInt(x){ return Number.isInteger(x); }
+
+  function validState(s){
+    if(!s || typeof s!=="object" || s.version!==2) return false;
+    if(s.lang!=="id" && s.lang!=="en") return false;
+    if(!Array.isArray(s.members) || !s.members.length || s.members.length>30) return false;
+    var seen = {};
+    for(var i=0;i<s.members.length;i++){
+      if(!isStr(s.members[i], 60) || seen[s.members[i]]) return false;
+      seen[s.members[i]] = true;
+    }
+    function member(x){ return s.members.indexOf(x)>=0; }
+    if(!Array.isArray(s.bills) || !Array.isArray(s.payments)) return false;
+    for(var b=0;b<s.bills.length;b++){
+      var bill = s.bills[b];
+      if(!bill || !isStr(bill.id,80) || !isStr(bill.title,120)) return false;
+      if(!isInt(bill.amount) || bill.amount<=0 || bill.amount>999999999) return false;
+      if(!member(bill.payer)) return false;
+      if(CATEGORIES.indexOf(bill.category)<0) return false;
+      if(typeof bill.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(bill.date)) return false;
+      if(!Array.isArray(bill.participants) || !bill.participants.length) return false;
+      for(var p=0;p<bill.participants.length;p++) if(!member(bill.participants[p])) return false;
+      if(bill.mode!=="equal" && bill.mode!=="explicit") return false;
+      if(bill.mode==="explicit"){
+        if(!bill.explicit || typeof bill.explicit!=="object") return false;
+        var sum = 0;
+        for(var q=0;q<bill.participants.length;q++){
+          var v = bill.explicit[bill.participants[q]];
+          if(!isInt(v) || v<0) return false;
+          sum += v;
+        }
+        if(sum !== bill.amount) return false;
+      }
+    }
+    for(var k=0;k<s.payments.length;k++){
+      var pay = s.payments[k];
+      if(!pay || !member(pay.from) || !member(pay.to)) return false;
+      if(!isInt(pay.amount) || pay.amount<=0) return false;
+    }
+    if(!Array.isArray(s.tasks)) return false;
+    for(var t2=0;t2<s.tasks.length;t2++){
+      if(!s.tasks[t2] || !isStr(s.tasks[t2].id,80) || !isStr(s.tasks[t2].name,120)) return false;
+    }
+    if(!s.choreDone || typeof s.choreDone!=="object" || Array.isArray(s.choreDone)) return false;
+    if(!s.choreOverrides || typeof s.choreOverrides!=="object" || Array.isArray(s.choreOverrides)) return false;
+    for(var key in s.choreOverrides){ if(!member(s.choreOverrides[key])) return false; }
+    if(!Array.isArray(s.choreLog)) return false;
+    if(!Array.isArray(s.stock)) return false;
+    for(var st=0;st<s.stock.length;st++){
+      var it = s.stock[st];
+      if(!it || !isStr(it.id,80) || !isStr(it.name,120)) return false;
+      if(!isInt(it.qty) || it.qty<0 || !isInt(it.min) || it.min<0) return false;
+      if(typeof it.unit!=="string" || it.unit.length>30) return false;
+    }
+    if(!Array.isArray(s.dues)) return false;
+    for(var du=0;du<s.dues.length;du++){
+      var due = s.dues[du];
+      if(!due || !isStr(due.id,80) || !isStr(due.name,120)) return false;
+      if(!isInt(due.day) || due.day<1 || due.day>31) return false;
+    }
+    return true;
+  }
+
+  function load(){
+    var raw = null;
+    try{ raw = window.localStorage.getItem(KEY); }
+    catch(e){ storageOK = false; return sample(); }
+    if(raw){
+      try{
+        var s = JSON.parse(raw);
+        if(validState(s)) return s;
+        corruptFound = true;
+        return sample();
+      }catch(e){
+        corruptFound = true;
+        return sample();
+      }
+    }
+    /* migrasi dari prototipe patungan v1 bila ada */
+    try{
+      var oldRaw = window.localStorage.getItem(OLD_KEY);
+      if(oldRaw){
+        var old = JSON.parse(oldRaw);
+        if(old && Array.isArray(old.bills) && Array.isArray(old.payments)){
+          var base = sample();
+          var t = todayParts();
+          base.bills = old.bills.map(function(b){
+            return {
+              id: isStr(b.id,80) ? b.id : uid("tagihan"),
+              title: String(b.title||"Tagihan").slice(0,120),
+              category: "lainnya",
+              date: isoDate(t.y,t.m,t.d),
+              amount: b.amount, payer: b.payer,
+              participants: b.participants, mode:"equal", explicit:{},
+              contoh: !!b.contoh
+            };
+          });
+          base.payments = old.payments;
+          if(validState(base)) return base;
+        }
+      }
+    }catch(e){ /* abaikan, pakai data contoh */ }
+    return sample();
+  }
+
+  var state = load();
+
+  function save(){
+    try{ window.localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch(e){
+      if(storageOK){ storageOK = false; renderChrome(); }
+    }
+  }
+
+  /* ================= util ================= */
+  var $ = function(id){ return document.getElementById(id); };
+  function t(key, vars){
+    var s = (STR[state.lang] && STR[state.lang][key]) || STR.id[key] || key;
+    if(vars) for(var k in vars) s = s.split("{"+k+"}").join(vars[k]);
+    return s;
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function rp(n){
+    var sep = state.lang==="en" ? "," : ".";
+    return "Rp" + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  }
+  function rpSigned(n){
+    if(n>0) return "+" + rp(n);
+    if(n<0) return "-" + rp(n);
+    return "Rp0";
+  }
+  function locale(){ return state.lang==="en" ? "en-GB" : "id-ID"; }
+  function fmtDate(iso){
+    var p = iso.split("-");
+    var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+    return d.toLocaleDateString(locale(), {day:"numeric", month:"long", year:"numeric"});
+  }
+  function fmtDateTime(iso){
+    var d = new Date(iso);
+    if(isNaN(d)) return "";
+    return d.toLocaleString(locale(), {day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit"});
+  }
+  function announce(msg){ $("announcer").textContent = msg; }
+  function ordered(list){
+    return state.members.filter(function(m){ return list.indexOf(m)>=0; });
+  }
+  function parseNominal(raw){
+    var s = String(raw||"").trim().replace(/^rp\s*/i,"").replace(/\s+/g,"");
+    if(!s) return {error:"kosong"};
+    if(/^\d+$/.test(s) || /^\d{1,3}([.,]\d{3})+$/.test(s)){
+      return {value: parseInt(s.replace(/[.,]/g,""), 10)};
+    }
+    return {error:"format"};
+  }
+  function parseCount(raw){
+    var s = String(raw||"").trim();
+    if(!/^\d+$/.test(s)) return {error:"format"};
+    return {value: parseInt(s,10)};
+  }
+
+  /* ================= turunan patungan ================= */
+  function billShares(bill){
+    var people = ordered(bill.participants);
+    if(bill.mode === "explicit"){
+      return people.map(function(name){
+        return { name:name, amount: bill.explicit[name] || 0 };
+      });
+    }
+    return sharesCalc(bill.amount, people);
+  }
+  function balances(){
+    var bal = {};
+    state.members.forEach(function(m){ bal[m]=0; });
+    state.bills.forEach(function(b){
+      bal[b.payer] += b.amount;
+      billShares(b).forEach(function(s){ bal[s.name] -= s.amount; });
+    });
+    state.payments.forEach(function(p){
+      bal[p.from] += p.amount;
+      bal[p.to] -= p.amount;
+    });
+    return bal;
+  }
+  function outstanding(bal){
+    return state.members.reduce(function(a,m){ return a + Math.max(0, bal[m]); }, 0);
+  }
+
+  /* ================= piket ================= */
+  var EPOCH_MONDAY = Date.UTC(2024,0,1); /* 1 Jan 2024 adalah Senin */
+  function mondayOf(parts){
+    var ms = Date.UTC(parts.y, parts.m, parts.d);
+    var dow = new Date(ms).getUTCDay(); /* 0 Minggu */
+    var shift = (dow + 6) % 7; /* jarak ke Senin */
+    return ms - shift*86400000;
+  }
+  function weekInfo(offset){
+    var mondayMs = mondayOf(todayParts()) + offset*7*86400000;
+    var idx = Math.round((mondayMs - EPOCH_MONDAY) / (7*86400000));
+    var d = new Date(mondayMs);
+    var key = isoDate(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    return { index: idx, key: key, mondayIso: key };
+  }
+  function assignee(taskIndex, week){
+    var key = week.key + "|" + state.tasks[taskIndex].id;
+    if(state.choreOverrides[key]) return state.choreOverrides[key];
+    return state.members[assignIndex(taskIndex, week.index, state.members.length)];
+  }
+  function isDone(taskId, week){
+    return !!state.choreDone[week.key + "|" + taskId];
+  }
+  function lowStock(){
+    return state.stock.filter(function(it){ return it.qty <= it.min; });
+  }
+  function dueList(){
+    var today = todayParts();
+    return state.dues.map(function(d){
+      var n = nextDue(d.day, today);
+      return { id:d.id, name:d.name, day:d.day,
+               iso: isoDate(n.y,n.m,n.d), days:n.days };
+    }).sort(function(a,b){ return a.days-b.days; });
+  }
+  function dueLabel(days){
+    if(days===0) return t("due_today");
+    if(days===1) return t("due_tomorrow");
+    return t("due_in", {n:days});
+  }
+
+  /* ================= navigasi ================= */
+  var PAGES = ["beranda","patungan","piket","stok","pengaturan"];
+  var ICONS = {
+    beranda:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+    patungan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg>',
+    piket:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="m9 14 2 2 4-4"/></svg>',
+    stok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>',
+    pengaturan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>'
+  };
+  var currentPage = "beranda";
+  var weekOffset = 0;
+  var pendingFocus = null; /* id elemen yang difokuskan setelah render */
+  var animateNextRender = true; /* fade up + stagger hanya saat halaman dibuka/diganti */
+  var pageAxisDir = 0; /* arah Shared Axis render berikutnya: 1 kanan, -1 kiri, 0 tanpa geser */
+  var axisInAnim = null, axisOutAnim = null, exitClone = null, exitTimer = null;
+
+  /* Tombol kembali ke Beranda untuk tiap halaman selain Beranda,
+     memakai delegasi data-goto yang sama (Shared Axis ikut jalan). */
+  function backHTML(cls){
+    return '<div class="'+(cls || "back-row")+'"><button type="button" class="btn-back" data-goto="beranda">'
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;height:18px;flex:none"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>'
+      + '<span>' + esc(t("back_home")) + '</span></button></div>';
+  }
+  function renderChrome(){
+    document.documentElement.lang = state.lang;
+    /* Tombol Pengaturan dirender di dalam pageBeranda (pojok kanan
+       atas gambar Beranda), jadi hanya ada di Beranda dan tidak
+       pernah tertinggal di halaman lain. */
+    $("footer-left").textContent = t("footer_left");
+    $("footer-right").textContent = t("footer_right");
+    var banner = $("corrupt-banner");
+    if(corruptFound){
+      banner.classList.add("open");
+      $("corrupt-text").textContent = t("corrupt_text");
+      $("corrupt-reset").textContent = t("corrupt_reset");
+      $("corrupt-dismiss").textContent = t("corrupt_dismiss");
+    } else {
+      banner.classList.remove("open");
+    }
+  }
+
+  /* Navigasi digerakkan langsung oleh klik (bukan hash URL): di dalam
+     iframe aplikasi, klik tautan hash bisa ditelan shell sehingga halaman
+     tidak berpindah. Tombol + handler ini selalu bekerja.
+
+     Perpindahan halaman memakai Shared Axis: arah geser mengikuti
+     urutan menu Beranda -> Patungan -> Piket -> Stok -> Pengaturan.
+     Ke menu lebih kanan, halaman lama bergeser keluar ke kiri sambil
+     memudar dan halaman baru masuk dari kanan; ke menu lebih kiri
+     sebaliknya. Halaman baru dirender seketika di bawah lapisan lama,
+     jadi animasi tidak pernah menahan klik/fokus berikutnya — klik
+     menu beruntun membatalkan transisi yang sedang jalan dan langsung
+     sampai ke tujuan terakhir. Jarak geser kecil (26px), 0,36 detik,
+     easing sama dengan fade up, tanpa memantul. Reduced-motion:
+     tanpa geseran sama sekali. */
+  function reducedMotion(){
+    return !!(window.matchMedia
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function cleanupAxis(){
+    if(axisInAnim){ try{ axisInAnim.cancel(); }catch(e){} axisInAnim = null; }
+    if(axisOutAnim){ try{ axisOutAnim.cancel(); }catch(e){} axisOutAnim = null; }
+    if(exitTimer){ clearTimeout(exitTimer); exitTimer = null; }
+    if(exitClone && exitClone.parentNode) exitClone.parentNode.removeChild(exitClone);
+    exitClone = null;
+  }
+  function finishExit(clone){
+    /* Hanya bersihkan bila lapisan ini masih yang aktif; callback
+       transisi lama yang datang terlambat tidak boleh membuang
+       transisi yang lebih baru. */
+    if(exitClone === clone) cleanupAxis();
+  }
+  function makeExitClone(app){
+    var rect = app.getBoundingClientRect();
+    var clone = app.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.classList.add("page-exit");
+    clone.setAttribute("aria-hidden", "true");
+    try{ clone.inert = true; }catch(e){}
+    /* Tetap di posisi layar persis seperti halaman lama terlihat,
+       termasuk bila pengguna sedang scroll ke bawah. */
+    clone.style.left = rect.left + "px";
+    clone.style.top = rect.top + "px";
+    clone.style.width = rect.width + "px";
+    Array.prototype.forEach.call(clone.querySelectorAll("[id]"), function(el){
+      el.removeAttribute("id");
+    });
+    /* Snapshot tampil utuh: elemen fade up yang belum/baru tampil
+       dipaksa terlihat tanpa jeda, agar halaman lama tidak berkedip. */
+    Array.prototype.forEach.call(clone.querySelectorAll(".reveal"), function(el){
+      el.classList.add("is-in");
+      el.style.transitionDelay = "";
+    });
+    /* Isian formulir yang sedang diketik ikut tersalin apa adanya. */
+    var src = app.querySelectorAll("input, select, textarea");
+    var dst = clone.querySelectorAll("input, select, textarea");
+    Array.prototype.forEach.call(src, function(el, i){
+      if(!dst[i]) return;
+      dst[i].value = el.value;
+      if(el.type === "checkbox" || el.type === "radio") dst[i].checked = el.checked;
+    });
+    return clone;
+  }
+  function startAxis(clone, dir){
+    var app = $("app");
+    document.body.appendChild(clone);
+    exitClone = clone;
+    var dist = 26, dur = 360, ease = "cubic-bezier(.22,.61,.36,1)";
+    /* Keluar: bergeser berlawanan arah tujuan, memudar habis lebih
+       dulu (62%) agar tidak menumpuk buram di atas halaman baru. */
+    axisOutAnim = clone.animate([
+      {transform:"translateX(0px)", opacity:1, offset:0},
+      {opacity:0, offset:.62},
+      {transform:"translateX("+(-dir*dist)+"px)", opacity:0, offset:1}
+    ], {duration:dur, easing:ease});
+    /* Masuk: dari sisi tujuan, fade tipis saja karena halaman lama
+       yang memudar di atasnya sudah memberi kesan pergantian. */
+    axisInAnim = app.animate([
+      {transform:"translateX("+(dir*dist)+"px)", opacity:.3},
+      {transform:"translateX(0px)", opacity:1}
+    ], {duration:dur, easing:ease});
+    axisOutAnim.onfinish = function(){ finishExit(clone); };
+    /* Pengaman bila animasi tidak pernah selesai (tab disembunyikan
+       dsb): lapisan keluar tetap dibuang. */
+    exitTimer = setTimeout(function(){ finishExit(clone); }, 700);
+  }
+  function navigate(page, focusId, viaKeyboard){
+    if(PAGES.indexOf(page)<0) page = "beranda";
+    var dir = 0;
+    if(page !== currentPage){
+      dir = PAGES.indexOf(page) > PAGES.indexOf(currentPage) ? 1 : -1;
+    }
+    cleanupAxis();
+    var app = $("app");
+    var clone = null;
+    if(dir && app && app.animate && app.innerHTML && !reducedMotion()){
+      clone = makeExitClone(app);
+    }
+    if(page !== currentPage) animateNextRender = true;
+    pageAxisDir = clone ? dir : 0;
+    currentPage = page;
+    if(focusId) pendingFocus = focusId;
+    render();
+    /* Saat Shared Axis berjalan, halaman baru langsung mulai dari
+       atas: scroll halus ke atas akan bertabrakan dengan geseran
+       menyamping. Tanpa transisi (klik menu yang sama), perilaku
+       scroll lama dipertahankan. */
+    if(!focusId){
+      if(clone) window.scrollTo({top:0, left:0, behavior:"instant"});
+      else window.scrollTo(0,0);
+    }
+    if(clone) startAxis(clone, dir);
+    try{ window.history.replaceState(null, "", "#/"+page); }catch(e){}
+    /* Navigasi keyboard: fokus pindah ke judul halaman baru (mulai
+       dari atas), karena tombol menu yang tadi difokuskan sudah
+       diganti renderChrome. Klik mouse tidak diganggu. */
+    if(viaKeyboard && !focusId){
+      var head = $("app").querySelector("h1, h2");
+      if(head){
+        head.setAttribute("tabindex", "-1");
+        head.focus({preventScroll:true});
+      }
+    }
+  }
+  function route(){
+    var page = "beranda";
+    try{
+      page = String(window.location.hash || "").replace(/^#\//,"").split("/")[0];
+    }catch(e){}
+    if(PAGES.indexOf(page)<0) page = "beranda";
+    currentPage = page;
+    render();
+    window.scrollTo(0,0);
+  }
+
+  /* ================= beranda ================= */
+  function pageBeranda(){
+    var bal = balances();
+    var today = todayParts();
+    var monthBills = state.bills.filter(function(b){
+      var p = b.date.split("-");
+      return Number(p[0])===today.y && Number(p[1])-1===today.m;
+    });
+    var monthTotal = monthBills.reduce(function(a,b){return a+b.amount;},0);
+    var debtors = state.members.filter(function(m){return bal[m]<0;});
+    var week = weekInfo(0);
+    var doneCount = state.tasks.filter(function(task){ return isDone(task.id, week); }).length;
+    var low = lowStock();
+    var dues = dueList();
+    var todayLabel = new Date().toLocaleDateString(locale(),
+      {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+
+    var unpaidCard;
+    if(!debtors.length){
+      unpaidCard = '<p class="card-big">'+esc(t("card_all_paid"))+'</p>'
+        + '<p class="card-sub">'+esc(t("card_all_paid_sub"))+'</p>';
+    } else {
+      unpaidCard = '<p class="card-big">'+rp(outstanding(bal))+'</p>'
+        + '<p class="card-sub">'+esc(t("card_outstanding"))+'</p><ul>'
+        + debtors.map(function(m){
+            return '<li><span class="who">'+esc(m)+'</span><span class="amt neg">'+rpSigned(bal[m])+'</span></li>';
+          }).join("") + '</ul>';
+    }
+
+    var choreCard = state.tasks.length
+      ? '<p class="card-sub">'+esc(t("card_chores_sub",{done:doneCount,total:state.tasks.length}))+'</p><ul>'
+        + state.tasks.map(function(task,i){
+            var done = isDone(task.id, week);
+            return '<li><span class="who">'+esc(task.name)+' — '+esc(assignee(i,week))+'</span>'
+              + '<span class="pill '+(done?"pill-done":"pill-wait")+'">'
+              + esc(done ? t("task_done_pill") : t("task_wait_pill"))+'</span></li>';
+          }).join("") + '</ul>'
+      : '<p class="card-sub">'+esc(t("piket_empty"))+'</p>';
+
+    var stockCard = low.length
+      ? '<p class="card-big">'+low.length+'</p>'
+        + '<p class="card-sub">'+esc(t("card_stock_sub",{n:low.length}))+'</p><ul>'
+        + low.map(function(it){
+            return '<li><span class="who">'+esc(it.name)+'</span>'
+              + '<span class="amt">'+it.qty+' '+esc(it.unit)+'</span></li>';
+          }).join("") + '</ul>'
+      : '<p class="card-big">'+esc(t("card_stock_ok"))+'</p>'
+        + '<p class="card-sub">'+esc(t("card_stock_ok_sub"))+'</p>';
+
+    var dueCard;
+    if(!dues.length){
+      dueCard = '<p class="card-big" style="font-size:1.4rem">'+esc(t("card_due_none"))+'</p>'
+        + '<p class="card-sub">'+esc(t("card_due_none_sub"))+'</p>';
+    } else {
+      dueCard = '<ul style="margin-top:2px">'
+        + dues.map(function(d){
+            return '<li><span class="who">'+esc(d.name)
+              + '<br><small style="color:var(--muted);font-weight:400">'+esc(fmtDate(d.iso))+'</small></span>'
+              + '<span class="pill '+(d.days<=3?"pill-low":"pill-wait")+'">'+esc(dueLabel(d.days))+'</span></li>';
+          }).join("") + '</ul>';
+    }
+
+    var sampleNote = !storageOK ? t("storage_fail")
+      : (state.sample ? t("storage_note") : t("storage_note_own"));
+    /* Susunan Beranda (arahan ray, contoh gambar memanjang
+       disetujui): gambar tall full apa adanya (4:3,
+       tepi-ke-tepi, tanpa crop, hanya gradasi pudar di pojok
+       kiri/kanan atas dan tepi bawahnya) mulai dari tepi atas
+       halaman — tidak ada bidang krem terpisah di atasnya, dan
+       lantai gambar mengisi sampai bawah. Teks menimpa area
+       langit/atap gambar: label data contoh pojok kiri atas,
+       tanggal di tengah baris atas, tombol Pengaturan pojok
+       kanan atas, lalu headline dan pil data contoh di tengah
+       atas. Tombol aksi di area lantai bawah gambar. */
+    return '<div class="hero-art">'
+      + '<img src="assets/hero-kos.webp" alt="'+esc(t("hero_alt"))+'" width="1792" height="1344">'
+      + '<div class="home-head">'
+      + '<div class="home-top">'
+      + (state.sample
+          ? '<span class="badge-contoh">'+esc(t("sample_badge"))+'</span>'
+          : '<span aria-hidden="true"></span>')
+      + '<p class="home-date">'+esc(todayLabel)+'</p>'
+      + '<button type="button" class="settings-btn" data-goto="pengaturan" aria-label="'+esc(t("nav_pengaturan"))+'">'
+      + ICONS.pengaturan + '<span>' + esc(t("nav_pengaturan")) + '</span></button>'
+      + '</div>'
+      + '<h1>'+esc(t("home_title"))+'</h1>'
+      + '<p class="home-sample-note">'+esc(sampleNote)+'</p>'
+      + '</div>'
+      /* Titik klik menempel pada bendanya: galon ke Stok, buku
+         cokelat di sebelah kalkulator ke Patungan, papan jadwal
+         ke Piket — pil label Patungan tepat di atas titiknya,
+         Stok/Piket rapat di samping titiknya (lihat CSS
+         .hot-patungan/.hot-piket).
+         Tombol sungguhan dengan
+         data-goto yang sama seperti navigasi lain, jadi Shared
+         Axis tetap berjalan. */
+      + '<button type="button" class="hotspot hot-stok" data-goto="stok" aria-label="'+esc(t("open_stok"))+'">'
+      + '<span class="hot-dot" aria-hidden="true"></span><span class="hot-label">'+esc(t("nav_stok"))+'</span></button>'
+      + '<button type="button" class="hotspot hot-patungan" data-goto="patungan" aria-label="'+esc(t("open_patungan"))+'">'
+      + '<span class="hot-dot" aria-hidden="true"></span><span class="hot-label">'+esc(t("nav_patungan"))+'</span></button>'
+      + '<button type="button" class="hotspot hot-piket" data-goto="piket" aria-label="'+esc(t("open_piket"))+'">'
+      + '<span class="hot-dot" aria-hidden="true"></span><span class="hot-label">'+esc(t("nav_piket"))+'</span></button>'
+      /* Tombol aksi di area lantai bawah gambar, tengah bawah
+         (arahan ray); kartu ringkasan di bawah hero. */
+      + '<div class="quick">'
+      + '<button type="button" data-goto="patungan" data-focus="f-judul">'+esc(t("quick_bill"))+'</button>'
+      + '<button type="button" class="alt" data-goto="stok" data-focus="f-item">'+esc(t("quick_stock"))+'</button>'
+      + '</div>'
+      + '</div>'
+      + '<div class="cards">'
+      + '<article class="card" data-goto="patungan"><h3>'+esc(t("card_month"))+'</h3>'
+      + '<p class="card-big">'+rp(monthTotal)+'</p>'
+      + '<p class="card-sub">'+esc(t("card_month_sub",{n:monthBills.length}))+'</p>'
+      + '<button type="button" class="card-link" data-goto="patungan">'+esc(t("open_patungan"))+' →</button></article>'
+      + '<article class="card" data-goto="patungan"><h3>'+esc(t("card_unpaid"))+'</h3>'
+      + unpaidCard
+      + '<button type="button" class="card-link" data-goto="patungan">'+esc(t("open_patungan"))+' →</button></article>'
+      + '<article class="card" data-goto="piket"><h3>'+esc(t("card_chores"))+'</h3>'
+      + choreCard
+      + '<button type="button" class="card-link" data-goto="piket">'+esc(t("open_piket"))+' →</button></article>'
+      + '<article class="card" data-goto="stok"><h3>'+esc(t("card_stock"))+'</h3>'
+      + stockCard
+      + '<button type="button" class="card-link" data-goto="stok">'+esc(t("open_stok"))+' →</button></article>'
+      + '<article class="card card-wide" data-goto="pengaturan"><h3>'+esc(t("card_due"))+'</h3>'
+      + dueCard
+      + '<button type="button" class="card-link" data-goto="pengaturan">'+esc(t("open_pengaturan"))+' →</button></article>'
+      + '</div>';
+  }
+
+  /* ================= patungan ================= */
+  function pagePatungan(){
+    var bal = balances();
+    var transfers = settlementCalc(bal, state.members);
+    var total = state.bills.reduce(function(a,b){return a+b.amount;},0);
+    var max = Math.max.apply(null, state.members.map(function(m){return Math.abs(bal[m]);}).concat([1]));
+
+    var saldoHTML = state.members.map(function(m){
+      var v = bal[m];
+      var cls = v>0 ? "pos" : (v<0 ? "neg" : "zero");
+      var status = v>0 ? t("saldo_pos") : (v<0 ? t("saldo_neg") : t("saldo_zero"));
+      var w = (Math.abs(v)/max*50).toFixed(2);
+      var bar = v===0 ? "" : '<i class="'+(v>0?"r":"l")+'" style="width:'+w+'%"></i>';
+      return '<div class="saldo-row"><div class="saldo-top">'
+        + '<span class="saldo-nama">'+esc(m)+'</span>'
+        + '<span class="saldo-status">'+esc(status)+'</span>'
+        + '<span class="saldo-amt '+cls+'">'+rpSigned(v)+'</span></div>'
+        + '<div class="bar" aria-hidden="true">'+bar+'</div></div>';
+    }).join("");
+    var sum = state.members.reduce(function(a,m){return a+bal[m];},0);
+    saldoHTML += '<div class="saldo-total"><span>'+esc(t("saldo_total"))
+      + '<br><span class="cek">'+esc(sum===0 ? t("saldo_check") : t("saldo_bad"))+'</span></span>'
+      + '<strong>'+rpSigned(sum)+'</strong></div>';
+
+    var transferHTML;
+    if(!transfers.length){
+      transferHTML = '<div class="lunas"><p class="big">'+esc(t("settle_done_big"))+'</p>'
+        + '<p>'+esc(t("settle_done_sub"))+'</p></div>';
+    } else {
+      transferHTML = transfers.map(function(tr,i){
+        return '<div class="transfer"><div class="transfer-line">'
+          + '<span class="transfer-who">'+esc(tr.from)
+          + ' <span class="ke">'+esc(t("settle_to"))+'</span> '+esc(tr.to)+'</span>'
+          + '<span class="transfer-amt">'+rp(tr.amount)+'</span></div>'
+          + '<button type="button" class="btn-bayar" data-bayar="'+i+'">'
+          + esc(t("settle_paid_btn"))+'</button></div>';
+      }).join("");
+    }
+
+    var historyHTML;
+    if(!state.payments.length){
+      historyHTML = '<p class="riwayat-kosong">'+esc(t("history_empty"))+'</p>';
+    } else {
+      historyHTML = state.payments.slice().reverse().map(function(p){
+        var when = p.at ? fmtDateTime(p.at) : "";
+        return '<div class="hist-row"><span class="hist-check" aria-hidden="true">✓</span>'
+          + '<span class="hist-main"><strong>'+esc(p.from)+' '+esc(t("settle_to"))+' '+esc(p.to)+'</strong>'
+          + '<small>'+esc(t("history_paid"))+(when ? " · "+esc(when) : "")+'</small></span>'
+          + '<span class="hist-amt">'+rp(p.amount)+'</span>'
+          + '<button type="button" class="btn-quiet" data-batal="'+esc(p.id)+'">'
+          + esc(t("history_cancel"))+'</button></div>';
+      }).join("");
+    }
+
+    var billsHTML;
+    if(!state.bills.length){
+      billsHTML = '<p class="empty-note">'+esc(t("bills_empty"))+'</p>';
+    } else {
+      billsHTML = state.bills.map(function(b){
+        var people = ordered(b.participants);
+        var semua = people.length === state.members.length;
+        return '<article class="bill"><div class="bill-top"><h3>'+esc(b.title)+'</h3>'
+          + (b.contoh ? "" : '<span class="bill-baru">'+esc(t("bill_new"))+'</span>')
+          + '<span class="bill-amt">'+rp(b.amount)+'</span></div>'
+          + '<p class="bill-meta">'+esc(t("bill_paid_by"))+' <strong>'+esc(b.payer)+'</strong>'
+          + ' · '+esc(t("cat_"+b.category))+' · '+esc(fmtDate(b.date))
+          + ' · '+esc(t("bill_participants"))+': '
+          + esc(semua ? t("bill_everyone") : people.join(", "))
+          + ' ('+esc(t("bill_people",{n:people.length}))+')</p>'
+          + '<div class="bill-shares">'
+          + billShares(b).map(function(s){
+              return '<span class="chip"><b>'+esc(s.name)+'</b> '+rp(s.amount)+'</span>';
+            }).join("")
+          + '</div></article>';
+      }).join("");
+    }
+
+    var today = todayParts();
+    var formHTML = '<form class="form-panel" id="form-tambah" novalidate>'
+      + '<div class="sukses" id="sukses" role="status"></div>'
+      + '<div class="errors" id="errors" role="alert"></div>'
+      + '<div class="field"><label class="f-label" for="f-judul">'+esc(t("f_title"))+'</label>'
+      + '<input type="text" id="f-judul" maxlength="60" placeholder="'+esc(t("f_title_ph"))+'" autocomplete="off"></div>'
+      + '<div class="form-grid cols-2">'
+      + '<div class="field"><label class="f-label" for="f-nominal">'+esc(t("f_amount"))+'</label>'
+      + '<div class="nominal-wrap"><span class="rp" aria-hidden="true">Rp</span>'
+      + '<input type="text" id="f-nominal" inputmode="numeric" placeholder="100.000" autocomplete="off" aria-describedby="nominal-hint"></div>'
+      + '<p class="f-hint" id="nominal-hint">'+esc(t("f_amount_hint"))+'</p></div>'
+      + '<div class="field"><label class="f-label" for="f-kategori">'+esc(t("f_category"))+'</label>'
+      + '<select id="f-kategori">'
+      + CATEGORIES.map(function(c){ return '<option value="'+c+'">'+esc(t("cat_"+c))+'</option>'; }).join("")
+      + '</select></div></div>'
+      + '<div class="form-grid cols-2">'
+      + '<div class="field"><label class="f-label" for="f-pembayar">'+esc(t("f_payer"))+'</label>'
+      + '<select id="f-pembayar">'
+      + state.members.map(function(m){ return '<option>'+esc(m)+'</option>'; }).join("")
+      + '</select></div>'
+      + '<div class="field"><label class="f-label" for="f-tanggal">'+esc(t("f_date"))+'</label>'
+      + '<input type="date" id="f-tanggal" value="'+isoDate(today.y,today.m,today.d)+'"></div></div>'
+      + '<fieldset><legend class="f-label">'+esc(t("f_participants"))+'</legend>'
+      + '<div class="peserta" id="f-peserta">'
+      + state.members.map(function(m){
+          return '<label><input type="checkbox" value="'+esc(m)+'" checked> '+esc(m)+'</label>';
+        }).join("")
+      + '</div><p class="f-hint">'+esc(t("f_participants_hint"))+'</p></fieldset>'
+      + '<fieldset><legend class="f-label">'+esc(t("f_mode"))+'</legend>'
+      + '<div class="mode-row peserta">'
+      + '<label><input type="radio" name="f-mode" value="equal" checked> '+esc(t("mode_equal"))+'</label>'
+      + '<label><input type="radio" name="f-mode" value="explicit"> '+esc(t("mode_explicit"))+'</label>'
+      + '</div></fieldset>'
+      + '<div id="explicit-box"></div>'
+      + '<div class="preview-bagi" id="preview-bagi" aria-live="polite"></div>'
+      + '<button type="submit" class="btn-dark btn-tambah">'+esc(t("add_btn"))+'</button>'
+      + '<p class="f-hint" style="text-align:center;margin-top:10px">'+esc(t("add_foot"))+'</p>'
+      + '</form>';
+
+    var avatars = state.members.slice(0,6).map(function(m){
+      return '<span>'+esc(m.charAt(0).toUpperCase())+'</span>';
+    }).join("");
+
+    /* Background zona Patungan seperti Beranda dan Stok
+       (arahan ray, gambar 2): meja patungan lebih dekat jadi
+       latar utuh 16:9 tepi-ke-tepi sejak tepi atas, tombol
+       kembali dan judul Patungan di atas gambar, pudar pojok
+       atas dan tepi bawah sama seperti Beranda (lihat
+       .zone-patungan). Subjudul, anggota,
+       tombol tambah, ringkasan, dan seluruh isi serta fungsi
+       Patungan di bawah gambar persis seperti sebelumnya. */
+    return '<div class="hero-art zone-art zone-patungan">'
+      + '<img src="assets/patungan-header.webp" alt="'+esc(t("patungan_alt"))+'" width="1600" height="900">'
+      + '<div class="zone-head">'
+      + backHTML("zone-back")
+      + '<h1 class="zone-title">'+esc(t("nav_patungan"))+'</h1>'
+      + '</div></div>'
+      + '<div class="hero">'
+      + '<p class="lede">'+esc(t("hero_lede"))+'</p>'
+      + '<div class="hero-row"><div class="anggota-wrap">'
+      + '<div class="anggota" aria-hidden="true">'+avatars+'</div>'
+      + '<p class="anggota-nama"><strong>'+esc(state.members.join(", "))+'</strong>'
+      + '<span class="anggota-sub">'+esc(t("hero_members_sub",{n:state.members.length}))+'</span></p></div>'
+      + '<button type="button" class="cta" id="cta-tambah">'+esc(t("hero_cta"))+'</button>'
+      + '</div>'
+      + '<dl class="ringkas">'
+      + '<div><dt>'+esc(t("stat_total"))+'</dt><dd>'+rp(total)+'</dd></div>'
+      + '<div><dt>'+esc(t("stat_count"))+'</dt><dd>'+esc(t("stat_count_val",{n:state.bills.length}))+'</dd></div>'
+      + '<div><dt>'+esc(t("stat_left"))+'</dt><dd>'+rp(outstanding(bal))+'</dd></div>'
+      + '</dl></div>'
+      + '<div class="duo">'
+      + '<section id="saldo"><div class="sec-head"><h2>'+esc(t("saldo_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("saldo_note"))+'</p>'
+      + '<div class="panel" id="saldo-panel">'+saldoHTML+'</div></section>'
+      + '<section><div class="sec-head"><h2>'+esc(t("settle_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("settle_note"))+'</p>'
+      + '<div class="panel" id="transfer-panel">'+transferHTML+'</div>'
+      + '<div class="riwayat"><h3>'+esc(t("history_title"))+'</h3>'
+      + '<div id="riwayat-panel">'+historyHTML+'</div></div></section>'
+      + '</div>'
+      + '<div class="duo duo-bills">'
+      + '<section><div class="sec-head"><h2>'+esc(t("bills_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("bills_note"))+'</p>'
+      + '<div class="panel" id="bill-panel">'+billsHTML+'</div></section>'
+      + '<section id="tambah"><div class="sec-head"><h2>'+esc(t("add_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("add_note"))+'</p>'
+      + formHTML + '</section>'
+      + '</div>'
+      + '<section><div class="sisa"><div class="sisa-grid"><div>'
+      + '<h2>'+esc(t("sisa_title"))+'</h2>'
+      + '<p class="sisa-lead">'+t("sisa_lead")+'</p>'
+      + '<p class="sisa-tutup">'+t("sisa_tutup")+'</p></div>'
+      + '<div class="sisa-rincian">'
+      + '<div class="sisa-row satu"><span class="sisa-nama">'+esc(t("sisa_first"))
+      + ' <span class="sisa-tag">'+esc(t("sisa_tag"))+'</span></span>'
+      + '<span class="sisa-amt">'+rp(33334)+'</span></div>'
+      + '<div class="sisa-row"><span class="sisa-nama">'+esc(t("sisa_second"))+'</span>'
+      + '<span class="sisa-amt">'+rp(33333)+'</span></div>'
+      + '<div class="sisa-row"><span class="sisa-nama">'+esc(t("sisa_third"))+'</span>'
+      + '<span class="sisa-amt">'+rp(33333)+'</span></div>'
+      + '<div class="sisa-row sisa-total"><span class="sisa-nama">'+esc(t("sisa_total"))+'</span>'
+      + '<span class="sisa-amt">'+rp(100000)+'</span></div>'
+      + '</div></div></div></section>';
+  }
+
+  /* ================= piket ================= */
+  function pagePiket(){
+    var week = weekInfo(weekOffset);
+    var isCurrent = weekOffset === 0;
+
+    var tasksHTML;
+    if(!state.tasks.length){
+      tasksHTML = '<p class="empty-note">'+esc(t("piket_empty"))+'</p>';
+    } else {
+      tasksHTML = state.tasks.map(function(task, i){
+        var who = assignee(i, week);
+        var done = isDone(task.id, week);
+        var others = state.members.filter(function(m){ return m!==who; });
+        var actions = "";
+        if(isCurrent){
+          actions = '<div class="task-actions">'
+            + '<button type="button" class="btn-small'+(done?" done":"")+'" data-chore-done="'+esc(task.id)+'">'
+            + esc(done ? "✓ "+t("task_done_pill")+" — "+t("task_undo_btn") : t("task_done_btn"))+'</button>'
+            + (others.length
+                ? '<button type="button" class="btn-quiet" data-chore-swap-open="'+esc(task.id)+'">'
+                  + esc(t("task_swap_btn"))+'</button>'
+                : "")
+            + '<button type="button" class="btn-quiet" data-chore-delete="'+esc(task.id)+'">'
+            + esc(t("delete_task"))+'</button>'
+            + '</div>'
+            + '<div class="swap-box" id="swap-'+esc(task.id)+'">'
+            + '<label for="swap-select-'+esc(task.id)+'">'
+            + esc(t("swap_label",{task:task.name, from:who}))+'</label>'
+            + '<div class="swap-row"><select id="swap-select-'+esc(task.id)+'">'
+            + others.map(function(m){ return '<option>'+esc(m)+'</option>'; }).join("")
+            + '</select>'
+            + '<button type="button" class="btn-dark" data-chore-swap="'+esc(task.id)+'">'
+            + esc(t("swap_confirm"))+'</button>'
+            + '<button type="button" class="btn-ghost" data-chore-swap-cancel="'+esc(task.id)+'">'
+            + esc(t("swap_cancel"))+'</button></div></div>';
+        }
+        return '<div class="task-row"><div class="task-flex">'
+          + '<span class="avatar" aria-hidden="true">'+esc(who.charAt(0).toUpperCase())+'</span>'
+          + '<div class="task-main"><div class="task-top"><h3>'+esc(task.name)+'</h3>'
+          + '<span class="pill '+(done?"pill-done":"pill-wait")+'">'
+          + esc(done ? t("task_done_pill") : t("task_wait_pill"))+'</span></div>'
+          + '<p class="task-who" style="margin:4px 0 0">'+esc(t("task_assignee"))
+          + ' <strong>'+esc(who)+'</strong></p>'
+          + actions
+          + '</div></div></div>';
+      }).join("");
+    }
+
+    var historyHTML;
+    if(!state.choreLog.length){
+      historyHTML = '<p class="riwayat-kosong">'+esc(t("chore_history_empty"))+'</p>';
+    } else {
+      historyHTML = state.choreLog.slice().reverse().slice(0,20).map(function(log){
+        var text = log.type==="swap"
+          ? t("chore_swap_log",{from:log.from, task:log.taskName, to:log.to})
+          : t("chore_done_log",{member:log.member, task:log.taskName});
+        return '<div class="hist-row"><span class="hist-check" aria-hidden="true">'
+          + (log.type==="swap" ? "⇄" : "✓") + '</span>'
+          + '<span class="hist-main"><strong>'+esc(text)+'</strong>'
+          + '<small>'+esc(fmtDateTime(log.at))+'</small></span></div>';
+      }).join("");
+    }
+
+    /* Background zona Piket seperti Beranda, Stok, dan Patungan
+       (arahan ray, gambar 3): alat bersih-bersih tertata rapi
+       di dinding krem jadi latar utuh 16:9 tepi-ke-tepi sejak
+       tepi atas, tombol kembali dan judul di atas gambar,
+       pudar pojok atas dan tepi bawah sama seperti Beranda
+       (lihat .zone-piket). Jadwal mingguan, tandai selesai,
+       tukar giliran, riwayat, dan seluruh isi serta fungsi
+       Piket di bawah gambar persis seperti sebelumnya. */
+    return '<div class="hero-art zone-art zone-piket">'
+      + '<img src="assets/piket-header.webp" alt="'+esc(t("piket_alt"))+'" width="1600" height="900">'
+      + '<div class="zone-head">'
+      + backHTML("zone-back")
+      + '<h2 class="zone-title">'+esc(t("piket_title"))+'</h2>'
+      + '</div></div>'
+      + '<section>'
+      + '<p class="sec-note">'+esc(t("piket_note"))+'</p>'
+      + '<div class="week-nav">'
+      + '<span class="week-label">'+esc(t("week_of",{date:fmtDate(week.mondayIso)}))
+      + (isCurrent ? ' · '+esc(t("this_week")) : '')+'</span>'
+      + '<button type="button" class="btn-quiet" id="week-prev">'+esc(t("prev_week"))+'</button>'
+      + (isCurrent ? "" : '<button type="button" class="btn-quiet" id="week-now">'+esc(t("back_week"))+'</button>')
+      + '<button type="button" class="btn-quiet" id="week-next">'+esc(t("next_week"))+'</button>'
+      + '</div>'
+      + (isCurrent ? "" : '<p class="sec-note">'+esc(t("task_view_only"))+'</p>')
+      + '<div class="panel">'+tasksHTML+'</div>'
+      + '</section>'
+      + '<div class="duo">'
+      + '<section><div class="sec-head"><h2>'+esc(t("add_task_title"))+'</h2></div>'
+      + '<form class="form-panel" id="form-task" novalidate>'
+      + '<div class="errors" id="task-errors" role="alert"></div>'
+      + '<div class="field"><label class="f-label" for="f-task">'+esc(t("f_task"))+'</label>'
+      + '<input type="text" id="f-task" maxlength="60" placeholder="'+esc(t("f_task_ph"))+'" autocomplete="off"></div>'
+      + '<button type="submit" class="btn-dark btn-tambah">'+esc(t("add_task_btn"))+'</button>'
+      + '</form></section>'
+      + '<section><div class="sec-head"><h2>'+esc(t("chore_history_title"))+'</h2></div>'
+      + '<div class="panel" style="padding-top:6px;padding-bottom:6px">'+historyHTML+'</div>'
+      + '</section></div>';
+  }
+
+  /* ================= stok ================= */
+  function pageStok(){
+    var low = lowStock();
+
+    var stockHTML;
+    if(!state.stock.length){
+      stockHTML = '<p class="empty-note">'+esc(t("stock_empty"))+'</p>';
+    } else {
+      stockHTML = state.stock.map(function(it){
+        var isLow = it.qty <= it.min;
+        var pct = it.min>0 ? Math.min(100, Math.round(it.qty/(it.min*2)*100))
+                           : (it.qty>0 ? 100 : 0);
+        return '<div class="stock-row"><div class="stock-top">'
+          + '<h3>'+esc(it.name)+'</h3>'
+          + '<span class="pill '+(isLow?"pill-low":"pill-ok")+'">'
+          + esc(isLow ? t("stock_low_pill") : t("stock_ok_pill"))+'</span>'
+          + '<span class="stepper">'
+          + '<button type="button" data-stock-dec="'+esc(it.id)+'" aria-label="− '+esc(it.name)+'">−</button>'
+          + '<span class="qty">'+it.qty+' '+esc(it.unit)+'</span>'
+          + '<button type="button" data-stock-inc="'+esc(it.id)+'" aria-label="+ '+esc(it.name)+'">+</button>'
+          + '</span></div>'
+          + '<div class="stock-bar" aria-hidden="true"><i class="'+(isLow?"low":"")+'" style="width:'+pct+'%"></i></div>'
+          + '<p class="stock-meta" style="margin:6px 0 0">'
+          + esc(t("stock_min",{n:it.min, unit:it.unit}))
+          + ' · <button type="button" class="btn-quiet" data-stock-delete="'+esc(it.id)+'" style="min-height:36px;padding:3px 12px">'
+          + esc(t("delete_item"))+'</button></p>'
+          + '</div>';
+      }).join("");
+    }
+
+    var shopHTML;
+    if(!low.length){
+      shopHTML = '<p class="empty-note">'+esc(t("shop_empty"))+'</p>';
+    } else {
+      shopHTML = low.map(function(it){
+        return '<div class="shop-row"><div class="stock-top">'
+          + '<h3>'+esc(it.name)+'</h3>'
+          + '<span class="stock-meta">'+esc(t("shop_need",{qty:it.qty, unit:it.unit, min:it.min}))+'</span>'
+          + '<span style="margin-left:auto"><button type="button" class="btn-small" data-buy-open="'+esc(it.id)+'">'
+          + esc(t("buy_btn"))+'</button></span></div>'
+          + '<form class="buy-box" id="buy-'+esc(it.id)+'" data-buy-form="'+esc(it.id)+'" novalidate>'
+          + '<div class="errors" role="alert"></div>'
+          + '<div class="form-grid cols-3">'
+          + '<div class="field"><label class="f-label" for="buy-qty-'+esc(it.id)+'">'+esc(t("buy_qty"))+' ('+esc(it.unit)+')</label>'
+          + '<input type="text" inputmode="numeric" id="buy-qty-'+esc(it.id)+'" value="'+Math.max(1, it.min-it.qty+1)+'"></div>'
+          + '<div class="field"><label class="f-label" for="buy-price-'+esc(it.id)+'">'+esc(t("buy_price"))+'</label>'
+          + '<div class="nominal-wrap"><span class="rp" aria-hidden="true">Rp</span>'
+          + '<input type="text" inputmode="numeric" id="buy-price-'+esc(it.id)+'" placeholder="20.000"></div></div>'
+          + '<div class="field"><label class="f-label" for="buy-payer-'+esc(it.id)+'">'+esc(t("buy_payer"))+'</label>'
+          + '<select id="buy-payer-'+esc(it.id)+'">'
+          + state.members.map(function(m){ return '<option>'+esc(m)+'</option>'; }).join("")
+          + '</select></div></div>'
+          + '<div style="display:flex;gap:10px;flex-wrap:wrap">'
+          + '<button type="submit" class="btn-dark">'+esc(t("buy_save"))+'</button>'
+          + '<button type="button" class="btn-ghost" data-buy-cancel="'+esc(it.id)+'">'+esc(t("buy_cancel"))+'</button>'
+          + '</div></form></div>';
+      }).join("");
+    }
+
+    /* Background zona Stok seperti Beranda (arahan ray, dimulai
+       dari Stok dulu): Pilihan 3, gambar sudut stok lebih dekat,
+       jadi latar utuh 16:9 tepi-ke-tepi sejak tepi atas, tombol
+       kembali dan judul di atas gambar, pudar pojok atas dan
+       tepi bawah sama seperti Beranda (lihat .zone-stok).
+       Isi dan fungsi Stok di bawah gambar persis seperti
+       sebelumnya. */
+    return '<div class="hero-art zone-art zone-stok">'
+      + '<img src="assets/stok-header.webp" alt="'+esc(t("stok_alt"))+'" width="1600" height="900">'
+      + '<div class="zone-head">'
+      + backHTML("zone-back")
+      + '<h2 class="zone-title">'+esc(t("stok_title"))+'</h2>'
+      + '</div></div>'
+      + '<section>'
+      + '<p class="sec-note">'+esc(t("stok_note"))+'</p>'
+      + '<div class="panel">'+stockHTML+'</div></section>'
+      + '<section><div class="sec-head"><h2>'+esc(t("shop_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("shop_note"))+'</p>'
+      + '<div class="panel">'+shopHTML+'</div></section>'
+      + '<section><div class="sec-head"><h2>'+esc(t("add_stock_title"))+'</h2></div>'
+      + '<form class="form-panel" id="form-stock" novalidate>'
+      + '<div class="errors" id="stock-errors" role="alert"></div>'
+      + '<div class="form-grid cols-2">'
+      + '<div class="field"><label class="f-label" for="f-item">'+esc(t("f_item"))+'</label>'
+      + '<input type="text" id="f-item" maxlength="60" placeholder="'+esc(t("f_item_ph"))+'" autocomplete="off"></div>'
+      + '<div class="field"><label class="f-label" for="f-unit">'+esc(t("f_unit"))+'</label>'
+      + '<input type="text" id="f-unit" maxlength="20" placeholder="'+esc(t("f_unit_ph"))+'" autocomplete="off"></div></div>'
+      + '<div class="form-grid cols-2">'
+      + '<div class="field"><label class="f-label" for="f-qty">'+esc(t("f_qty"))+'</label>'
+      + '<input type="text" inputmode="numeric" id="f-qty" value="1"></div>'
+      + '<div class="field"><label class="f-label" for="f-min">'+esc(t("f_min"))+'</label>'
+      + '<input type="text" inputmode="numeric" id="f-min" value="1"></div></div>'
+      + '<button type="submit" class="btn-dark btn-tambah">'+esc(t("add_stock_btn"))+'</button>'
+      + '</form></section>';
+  }
+
+  /* ================= pengaturan ================= */
+  function pagePengaturan(){
+    var bal = balances();
+    var dues = dueList();
+
+    var membersHTML = state.members.map(function(m){
+      return '<div class="member-row">'
+        + '<span class="avatar" aria-hidden="true">'+esc(m.charAt(0).toUpperCase())+'</span>'
+        + '<span class="member-main"><span class="m-name">'+esc(m)+'</span>'
+        + '<span class="m-bal">'+esc(t("member_balance",{amt:rpSigned(bal[m])}))+'</span></span>'
+        + '<span class="spacer"><button type="button" class="btn-quiet" data-member-delete="'+esc(m)+'">'
+        + esc(t("delete_member"))+'</button></span></div>';
+    }).join("");
+
+    var duesHTML = dues.length
+      ? dues.map(function(d){
+          return '<div class="due-row"><span class="due-main"><span class="d-name">'+esc(d.name)+'</span>'
+            + '<span class="d-meta">'+esc(t("due_day_label",{day:d.day}))
+            + ' · '+esc(fmtDate(d.iso))+'</span></span>'
+            + '<span class="pill '+(d.days<=3?"pill-low":"pill-wait")+'">'+esc(dueLabel(d.days))+'</span>'
+            + '<span class="d-del"><button type="button" class="btn-quiet" data-due-delete="'+esc(d.id)+'">'
+            + esc(t("delete_item"))+'</button></span></div>';
+        }).join("")
+      : '<p class="empty-note">'+esc(t("card_due_none_sub"))+'</p>';
+
+    return backHTML() + '<section class="settings-page"><div class="sec-head"><h2>'+esc(t("set_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("set_note"))+' '
+      + esc(!storageOK ? t("storage_fail")
+          : (state.sample ? t("storage_note") : t("storage_note_own")))+'</p>'
+      + '<div class="sukses" id="set-sukses" role="status"></div>'
+      + '<div class="errors" id="set-errors" role="alert"></div>'
+      + '<div class="settings-grid">'
+      + '<section class="settings-block"><div class="sec-head"><h2 class="settings-title">'+esc(t("members_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("members_note"))+'</p>'
+      + '<div class="panel">'+membersHTML+'</div>'
+      + '<form class="form-panel settings-form" id="form-member" novalidate>'
+      + '<h3>'+esc(t("add_member_title"))+'</h3>'
+      + '<div class="field"><label class="f-label" for="f-member">'+esc(t("f_member"))+'</label>'
+      + '<input type="text" id="f-member" maxlength="40" placeholder="'+esc(t("f_member_ph"))+'" autocomplete="off"></div>'
+      + '<button type="submit" class="btn-dark btn-tambah">'+esc(t("add_member_btn"))+'</button>'
+      + '</form></section>'
+      + '<section class="settings-block"><div class="sec-head"><h2 class="settings-title">'+esc(t("dues_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("dues_note"))+'</p>'
+      + '<div class="panel">'+duesHTML+'</div>'
+      + '<form class="form-panel settings-form" id="form-due" novalidate>'
+      + '<h3>'+esc(t("add_due_title"))+'</h3>'
+      + '<div class="due-fields">'
+      + '<div class="field"><label class="f-label" for="f-due-name">'+esc(t("f_due_name"))+'</label>'
+      + '<input type="text" id="f-due-name" maxlength="60" placeholder="'+esc(t("f_due_name_ph"))+'" autocomplete="off"></div>'
+      + '<div class="field"><label class="f-label" for="f-due-day">'+esc(t("f_due_day"))+'</label>'
+      + '<input type="text" inputmode="numeric" id="f-due-day" placeholder="1"></div></div>'
+      + '<button type="submit" class="btn-dark btn-tambah">'+esc(t("add_due_btn"))+'</button>'
+      + '</form></section>'
+      + '<section class="settings-block"><div class="sec-head"><h2 class="settings-title">'+esc(t("lang_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("lang_note"))+'</p>'
+      + '<div class="lang-row">'
+      + '<button type="button" class="btn-ghost" data-lang="id" aria-pressed="'+(state.lang==="id")+'">Bahasa Indonesia</button>'
+      + '<button type="button" class="btn-ghost" data-lang="en" aria-pressed="'+(state.lang==="en")+'">English</button>'
+      + '</div></section>'
+      + '<section class="settings-block"><div class="sec-head"><h2 class="settings-title">'+esc(t("data_title"))+'</h2></div>'
+      + '<p class="sec-note">'+esc(t("data_note"))+'</p>'
+      + '<div class="data-actions">'
+      + '<button type="button" class="btn-dark" id="btn-export">'+esc(t("export_btn"))+'</button>'
+      + '<button type="button" class="btn-ghost" id="btn-import">'+esc(t("import_btn"))+'</button>'
+      + '<button type="button" class="btn-ghost" id="btn-reset">'+esc(t("reset_btn"))+'</button>'
+      + '<button type="button" class="btn-ghost" id="btn-empty">'+esc(t("empty_btn"))+'</button>'
+      + '</div>'
+      + '<div class="confirm-box" id="confirm-box"><p id="confirm-text"></p>'
+      + '<div class="row"><button type="button" class="btn-dark" id="confirm-yes">'+esc(t("confirm_yes"))+'</button>'
+      + '<button type="button" class="btn-ghost" id="confirm-no">'+esc(t("confirm_no"))+'</button></div></div>'
+      + '</section>'
+      + '</div></section>';
+  }
+
+  /* ================= animasi masuk: fade up + stagger =================
+     Hanya dua efek ini. Konten pada dasarnya selalu terlihat: kelas
+     .reveal (keadaan awal tersembunyi) baru ditambahkan JavaScript di
+     sini, jadi bila JS/IntersectionObserver gagal atau pengguna
+     memilih reduced-motion, tidak ada konten yang tertahan.
+     Animasi hanya dipasang saat halaman dibuka/diganti, bukan pada
+     render ulang akibat aksi (tandai dibayar, stok +/-, ganti minggu,
+     dll) agar halaman tidak berkedip mengulang animasi. Sekali tampil,
+     elemen tetap tampil — tidak berulang saat scroll naik-turun. */
+  var revealObserver = null;
+  var revealSafety = null;
+
+  function setupReveal(animate, axis){
+    if(revealObserver){ revealObserver.disconnect(); revealObserver = null; }
+    if(revealSafety){ clearTimeout(revealSafety); revealSafety = null; }
+    if(!animate) return;
+    if(!("IntersectionObserver" in window)) return;
+    if(reducedMotion()) return;
+    /* Saat Shared Axis berjalan, fade up/stagger elemen yang terlihat
+       diberi jeda awal 70ms dan langkah sedikit lebih rapat: geseran
+       halaman memimpin, kartu menyusul sebagai satu gerakan, bukan
+       dua animasi yang bertabrakan. Elemen di bawah layar tidak
+       berubah, jadi efek scroll tetap seperti sebelumnya. */
+    var base = axis ? 70 : 0;
+    var fadeStep = axis ? 50 : 60;
+    var rowStep = axis ? 45 : 55;
+    var app = $("app");
+    if(!app) return;
+
+    var targets = [];
+    function addTarget(el, delay, row){
+      if(!el || el.classList.contains("reveal")) return;
+      el.classList.add("reveal");
+      if(row) el.classList.add("reveal-row");
+      if(delay) el.style.transitionDelay = delay + "ms";
+      targets.push(el);
+    }
+
+    /* Fade Up: kepala halaman dan section utama. Section luar yang
+       membungkus section lain (Pengaturan) dilewati agar geraknya
+       tidak berlipat; blok .sisa dianimasikan sendiri karena letaknya
+       jauh di bawah judul section-nya. Section yang sudah terlihat
+       saat halaman dibuka diberi jeda berurutan kecil; yang di bawah
+       layar langsung tampil begitu masuk viewport. */
+    var fadeEls = app.querySelectorAll(".home-head, .hero, section, .sisa");
+    var fadeIndex = 0;
+    Array.prototype.forEach.call(fadeEls, function(el){
+      if(el.tagName === "SECTION" && el.querySelector("section, .sisa")) return;
+      var inView = el.getBoundingClientRect().top < window.innerHeight;
+      addTarget(el, inView ? base + Math.min(fadeIndex, 3) * fadeStep : 0, false);
+      fadeIndex++;
+    });
+
+    /* Stagger: kelompok sejajar (kartu Beranda, baris saldo/transfer/
+       tagihan, baris piket, item stok, dll) muncul bergantian.
+       Indeks dihitung per induknya dan jedanya dibatasi, agar baris
+       terakhir tidak menunggu terlalu lama. */
+    var rowEls = app.querySelectorAll(
+      ".cards > .card, .ringkas > div, .saldo-row, .transfer, .hist-row,"
+      + " .bill, .sisa-row, .task-row, .stock-row, .shop-row,"
+      + " .member-row, .due-row");
+    var groups = [];
+    Array.prototype.forEach.call(rowEls, function(el){
+      var group = null;
+      for(var i = 0; i < groups.length; i++){
+        if(groups[i].parent === el.parentNode){ group = groups[i]; break; }
+      }
+      if(!group){ group = {parent: el.parentNode, count: 0}; groups.push(group); }
+      var rowInView = el.getBoundingClientRect().top < window.innerHeight;
+      addTarget(el, (rowInView ? base : 0) + Math.min(group.count, 5) * rowStep, true);
+      group.count++;
+    });
+
+    if(!targets.length) return;
+
+    /* Elemen yang memuat target fokus (+Tagihan/+Stok) langsung
+       tampil penuh sejak awal: animasi tidak boleh menahan interaksi.
+       pendingFocus masih terisi di titik ini; render() membersihkannya
+       setelah setupReveal. */
+    if(pendingFocus){
+      var focusEl = $(pendingFocus);
+      if(focusEl){
+        targets.forEach(function(el){
+          if(el === focusEl || el.contains(focusEl)){
+            el.classList.add("is-in");
+            el.style.transitionDelay = "";
+          }
+        });
+      }
+    }
+
+    revealObserver = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        /* boundingClientRect.bottom < 0 berarti elemen sudah terlewati
+           di atas layar (mis. lompat fokus): tampilkan saja. */
+        if(entry.isIntersecting || entry.boundingClientRect.bottom < 0){
+          entry.target.classList.add("is-in");
+          revealObserver.unobserve(entry.target);
+        }
+      });
+      /* rootMargin bawah 200% layar: elemen mulai fade-up jauh
+         sebelum masuk viewport. Hero Beranda yang setinggi layar
+         mendorong kartu ringkasan ke bawah, jadi marginnya harus
+         cukup besar agar tidak ada kontrol yang tertahan opacity 0
+         di bawah lipatan layar. */
+    }, {threshold: 0, rootMargin: "0px 0px 200% 0px"});
+    targets.forEach(function(el){
+      if(!el.classList.contains("is-in")) revealObserver.observe(el);
+    });
+
+    /* Pengaman: bila observer tidak pernah memanggil untuk elemen yang
+       sudah berada di dalam layar, tampilkan setelah jeda singkat.
+       Elemen di bawah layar tidak disentuh, jadi efek scroll tetap ada. */
+    revealSafety = setTimeout(function(){
+      targets.forEach(function(el){
+        var r = el.getBoundingClientRect();
+        if(r.top < window.innerHeight && r.bottom > 0) el.classList.add("is-in");
+      });
+    }, 1500);
+  }
+
+  /* ================= render utama ================= */
+  function render(){
+    renderChrome();
+    var html = "";
+    if(currentPage==="beranda") html = pageBeranda();
+    else if(currentPage==="patungan") html = pagePatungan();
+    else if(currentPage==="piket") html = pagePiket();
+    else if(currentPage==="stok") html = pageStok();
+    else html = pagePengaturan();
+    $("app").innerHTML = html;
+    bindPage();
+    var animate = animateNextRender;
+    animateNextRender = false;
+    var axis = pageAxisDir;
+    pageAxisDir = 0;
+    setupReveal(animate, axis);
+    if(pendingFocus){
+      var el = $(pendingFocus);
+      pendingFocus = null;
+      if(el){
+        /* Dengan Shared Axis, lompat langsung ke formulir tujuan;
+           lapisan halaman lama yang memudar menutupi lompatannya. */
+        el.scrollIntoView({block:"center", behavior: axis ? "instant" : "auto"});
+        el.focus({preventScroll:true});
+      }
+    }
+  }
+  function update(mutator, announceMsg){
+    mutator();
+    save();
+    render();
+    if(announceMsg) announce(announceMsg);
+  }
+
+  /* ================= event per halaman ================= */
+  function showErrors(boxId, errors){
+    var box = $(boxId);
+    if(!box) return;
+    if(!errors.length){ box.className = "errors"; box.innerHTML = ""; return; }
+    box.innerHTML = "<p>"+esc(t("err_head"))+"</p><ul>"
+      + errors.map(function(e){ return "<li>"+esc(e)+"</li>"; }).join("") + "</ul>";
+    box.className = "errors open";
+  }
+  function each(selector, fn){
+    Array.prototype.forEach.call(document.querySelectorAll(selector), fn);
+  }
+
+  function bindBeranda(){ /* klik data-goto ditangani delegasi global */ }
+
+  function bindPatungan(){
+    var bal = balances();
+    var transfers = settlementCalc(bal, state.members);
+
+    var cta = $("cta-tambah");
+    if(cta) cta.addEventListener("click", function(){
+      $("tambah").scrollIntoView({behavior:"smooth"});
+      $("f-judul").focus({preventScroll:true});
+    });
+
+    each("[data-bayar]", function(btn){
+      btn.addEventListener("click", function(){
+        var tr = transfers[Number(btn.getAttribute("data-bayar"))];
+        if(!tr) return;
+        update(function(){
+          state.payments.push({
+            id: uid("bayar"), from:tr.from, to:tr.to,
+            amount:tr.amount, at:new Date().toISOString()
+          });
+        }, t("announce_paid",{from:tr.from,to:tr.to,amt:rp(tr.amount)}));
+      });
+    });
+    each("[data-batal]", function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-batal");
+        update(function(){
+          state.payments = state.payments.filter(function(p){ return p.id!==id; });
+        }, t("announce_cancel_pay"));
+      });
+    });
+
+    /* form tambah tagihan */
+    var form = $("form-tambah");
+    if(!form) return;
+    var explicitValues = {};
+
+    function picked(){
+      return Array.prototype.slice.call($("f-peserta").querySelectorAll("input:checked"))
+        .map(function(i){ return i.value; });
+    }
+    function mode(){
+      var r = form.querySelector('input[name="f-mode"]:checked');
+      return r ? r.value : "equal";
+    }
+    function renderExplicit(){
+      var box = $("explicit-box");
+      if(mode() !== "explicit"){ box.innerHTML = ""; return; }
+      var people = ordered(picked());
+      box.innerHTML = people.map(function(m){
+        return '<div class="explicit-row"><label for="exp-'+esc(m)+'">'+esc(m)+'</label>'
+          + '<div class="nominal-wrap"><span class="rp" aria-hidden="true">Rp</span>'
+          + '<input type="text" inputmode="numeric" id="exp-'+esc(m)+'" data-explicit="'+esc(m)+'"'
+          + ' value="'+esc(explicitValues[m]||"")+'" placeholder="0" autocomplete="off"></div></div>';
+      }).join("");
+      each("[data-explicit]", function(inp){
+        inp.addEventListener("input", function(){
+          explicitValues[inp.getAttribute("data-explicit")] = inp.value;
+          updatePreview();
+        });
+      });
+    }
+    function explicitShares(){
+      var people = ordered(picked());
+      var out = [], bad = false, sum = 0;
+      people.forEach(function(m){
+        var raw = (explicitValues[m]||"").trim();
+        if(raw === ""){ out.push({name:m, amount:0}); return; }
+        var p = parseNominal(raw);
+        if(p.error || p.value < 0){ bad = true; out.push({name:m, amount:0}); return; }
+        out.push({name:m, amount:p.value});
+        sum += p.value;
+      });
+      return { shares:out, sum:sum, bad:bad };
+    }
+    function updatePreview(){
+      var box = $("preview-bagi");
+      var p = parseNominal($("f-nominal").value);
+      var people = picked();
+      if(p.error || !p.value || !people.length){
+        box.innerHTML = esc(t("preview_empty"));
+        return;
+      }
+      var sh, sum;
+      if(mode() === "explicit"){
+        var ex = explicitShares();
+        sh = ex.shares; sum = ex.sum;
+      } else {
+        sh = sharesCalc(p.value, ordered(people));
+        sum = sh.reduce(function(a,s){return a+s.amount;},0);
+      }
+      var tail = sum === p.value
+        ? esc(t("preview_sum",{amt:rp(sum)}))
+        : '<span class="bad">'+esc(t("preview_diff",
+            {sum:rp(sum), diff:rp(Math.abs(p.value-sum)), amt:rp(p.value)}))+'</span>';
+      box.innerHTML = "<b>"+esc(t("preview_head",{amt:rp(p.value), n:people.length}))+"</b><br>"
+        + sh.map(function(s){
+            return esc(s.name)+' <span class="num">'+rp(s.amount)+'</span>';
+          }).join(" · ")
+        + "<br>" + tail;
+    }
+
+    $("f-nominal").addEventListener("input", updatePreview);
+    $("f-peserta").addEventListener("change", function(){ renderExplicit(); updatePreview(); });
+    each('input[name="f-mode"]', function(r){
+      r.addEventListener("change", function(){ renderExplicit(); updatePreview(); });
+    });
+    renderExplicit();
+    updatePreview();
+
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var errors = [];
+      var judul = $("f-judul").value.trim();
+      var p = parseNominal($("f-nominal").value);
+      var people = picked();
+      var pembayar = $("f-pembayar").value;
+      var kategori = $("f-kategori").value;
+      var tanggal = $("f-tanggal").value;
+      var today = todayParts();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) tanggal = isoDate(today.y,today.m,today.d);
+
+      $("f-judul").removeAttribute("aria-invalid");
+      $("f-nominal").removeAttribute("aria-invalid");
+
+      if(!judul){ errors.push(t("err_title")); $("f-judul").setAttribute("aria-invalid","true"); }
+      if(p.error === "kosong"){
+        errors.push(t("err_amount_empty")); $("f-nominal").setAttribute("aria-invalid","true");
+      } else if(p.error === "format"){
+        errors.push(t("err_amount_format")); $("f-nominal").setAttribute("aria-invalid","true");
+      } else if(p.value <= 0){
+        errors.push(t("err_amount_zero")); $("f-nominal").setAttribute("aria-invalid","true");
+      } else if(p.value > 999999999){
+        errors.push(t("err_amount_big")); $("f-nominal").setAttribute("aria-invalid","true");
+      }
+      if(!people.length) errors.push(t("err_people"));
+
+      var explicit = {};
+      if(!errors.length && mode() === "explicit"){
+        var ex = explicitShares();
+        if(ex.bad) errors.push(t("err_explicit_format"));
+        else if(ex.sum !== p.value) errors.push(t("err_explicit_sum"));
+        else ex.shares.forEach(function(s){ explicit[s.name] = s.amount; });
+      }
+
+      if(errors.length){
+        showErrors("errors", errors);
+        $("sukses").className = "sukses";
+        $("errors").scrollIntoView({behavior:"smooth", block:"center"});
+        return;
+      }
+      showErrors("errors", []);
+
+      var newBill = {
+        id: uid("tagihan"), title: judul, category: kategori, date: tanggal,
+        amount: p.value, payer: pembayar, participants: ordered(people),
+        mode: mode(), explicit: explicit, contoh: false
+      };
+      state.bills.push(newBill);
+      save();
+      render();
+      var ok = $("sukses");
+      if(ok){
+        ok.innerHTML = t("added_ok",{title:esc(judul), amt:rp(p.value)})
+          + '<button type="button" id="added-link" class="inline-link">'+esc(t("added_link"))+'</button>.';
+        ok.className = "sukses open";
+        var link = $("added-link");
+        if(link) link.addEventListener("click", function(e){
+          e.preventDefault();
+          $("saldo").scrollIntoView({behavior:"smooth"});
+        });
+        ok.scrollIntoView({behavior:"smooth", block:"center"});
+      }
+      announce(t("announce_added",{title:judul}));
+    });
+  }
+
+  function bindPiket(){
+    var week = weekInfo(0);
+    function taskById(id){
+      for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return {task:state.tasks[i], index:i};
+      return null;
+    }
+    var prev = $("week-prev"), next = $("week-next"), now = $("week-now");
+    if(prev) prev.addEventListener("click", function(){ weekOffset--; render(); });
+    if(next) next.addEventListener("click", function(){ weekOffset++; render(); });
+    if(now) now.addEventListener("click", function(){ weekOffset = 0; render(); });
+
+    each("[data-chore-done]", function(btn){
+      btn.addEventListener("click", function(){
+        var found = taskById(btn.getAttribute("data-chore-done"));
+        if(!found) return;
+        var key = week.key + "|" + found.task.id;
+        var who = assignee(found.index, week);
+        if(state.choreDone[key]){
+          update(function(){ delete state.choreDone[key]; },
+            t("announce_chore_undo",{task:found.task.name}));
+        } else {
+          update(function(){
+            state.choreDone[key] = { by: who, at: new Date().toISOString() };
+            state.choreLog.push({
+              id: uid("piket"), type:"done", taskId:found.task.id,
+              taskName:found.task.name, member:who, at:new Date().toISOString()
+            });
+          }, t("announce_chore_done",{task:found.task.name, member:who}));
+        }
+      });
+    });
+    each("[data-chore-swap-open]", function(btn){
+      btn.addEventListener("click", function(){
+        var box = $("swap-" + btn.getAttribute("data-chore-swap-open"));
+        if(box) box.classList.toggle("open");
+      });
+    });
+    each("[data-chore-swap-cancel]", function(btn){
+      btn.addEventListener("click", function(){
+        var box = $("swap-" + btn.getAttribute("data-chore-swap-cancel"));
+        if(box) box.classList.remove("open");
+      });
+    });
+    each("[data-chore-swap]", function(btn){
+      btn.addEventListener("click", function(){
+        var found = taskById(btn.getAttribute("data-chore-swap"));
+        if(!found) return;
+        var sel = $("swap-select-" + found.task.id);
+        var to = sel ? sel.value : null;
+        var from = assignee(found.index, week);
+        if(!to || to === from) return;
+        update(function(){
+          /* bila orang tujuan punya tugas minggu ini, kedua tugas ditukar;
+             bila tidak, tugas ini saja yang berpindah tangan */
+          for(var i=0;i<state.tasks.length;i++){
+            if(i !== found.index && assignee(i, week) === to){
+              state.choreOverrides[week.key + "|" + state.tasks[i].id] = from;
+              break;
+            }
+          }
+          state.choreOverrides[week.key + "|" + found.task.id] = to;
+          state.choreLog.push({
+            id: uid("tukar"), type:"swap", taskId:found.task.id,
+            taskName:found.task.name, from:from, to:to, at:new Date().toISOString()
+          });
+        }, t("announce_swap",{task:found.task.name, to:to}));
+      });
+    });
+    each("[data-chore-delete]", function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-chore-delete");
+        update(function(){
+          state.tasks = state.tasks.filter(function(task){ return task.id!==id; });
+        });
+      });
+    });
+
+    var form = $("form-task");
+    if(form) form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var name = $("f-task").value.trim();
+      if(!name){ showErrors("task-errors", [t("err_task")]); return; }
+      update(function(){
+        state.tasks.push({ id: uid("tugas"), name: name });
+      }, t("announce_task_added",{task:name}));
+    });
+  }
+
+  function bindStok(){
+    function itemById(id){
+      for(var i=0;i<state.stock.length;i++) if(state.stock[i].id===id) return state.stock[i];
+      return null;
+    }
+    each("[data-stock-inc]", function(btn){
+      btn.addEventListener("click", function(){
+        var it = itemById(btn.getAttribute("data-stock-inc"));
+        if(!it) return;
+        update(function(){ it.qty += 1; },
+          t("announce_stock",{item:it.name, qty:it.qty, unit:it.unit}));
+      });
+    });
+    each("[data-stock-dec]", function(btn){
+      btn.addEventListener("click", function(){
+        var it = itemById(btn.getAttribute("data-stock-dec"));
+        if(!it || it.qty<=0) return;
+        update(function(){ it.qty -= 1; },
+          t("announce_stock",{item:it.name, qty:it.qty, unit:it.unit}));
+      });
+    });
+    each("[data-stock-delete]", function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-stock-delete");
+        update(function(){
+          state.stock = state.stock.filter(function(it){ return it.id!==id; });
+        });
+      });
+    });
+    each("[data-buy-open]", function(btn){
+      btn.addEventListener("click", function(){
+        var box = $("buy-" + btn.getAttribute("data-buy-open"));
+        if(box) box.classList.toggle("open");
+      });
+    });
+    each("[data-buy-cancel]", function(btn){
+      btn.addEventListener("click", function(){
+        var box = $("buy-" + btn.getAttribute("data-buy-cancel"));
+        if(box) box.classList.remove("open");
+      });
+    });
+    each("[data-buy-form]", function(form){
+      form.addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var it = itemById(form.getAttribute("data-buy-form"));
+        if(!it) return;
+        var qty = parseCount($("buy-qty-" + it.id).value);
+        var price = parseNominal($("buy-price-" + it.id).value);
+        var payer = $("buy-payer-" + it.id).value;
+        var errors = [];
+        if(qty.error || qty.value<=0) errors.push(t("err_buy_qty"));
+        if(price.error || price.value<=0) errors.push(t("err_buy_price"));
+        var box = form.querySelector(".errors");
+        if(errors.length){
+          box.innerHTML = "<p>"+esc(t("err_head"))+"</p><ul>"
+            + errors.map(function(e){ return "<li>"+esc(e)+"</li>"; }).join("") + "</ul>";
+          box.className = "errors open";
+          return;
+        }
+        var today = todayParts();
+        update(function(){
+          it.qty += qty.value;
+          state.bills.push({
+            id: uid("belanja"),
+            title: (state.lang==="en" ? "Shopping: " : "Belanja: ") + it.name,
+            category: "lainnya",
+            date: isoDate(today.y,today.m,today.d),
+            amount: price.value, payer: payer,
+            participants: state.members.slice(),
+            mode: "equal", explicit: {}, contoh: false
+          });
+        }, t("announce_bought",{item:it.name}));
+      });
+    });
+
+    var form = $("form-stock");
+    if(form) form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var name = $("f-item").value.trim();
+      var unit = $("f-unit").value.trim() || "pcs";
+      var qty = parseCount($("f-qty").value);
+      var min = parseCount($("f-min").value);
+      var errors = [];
+      if(!name) errors.push(t("err_item"));
+      if(qty.error) errors.push(t("err_qty"));
+      if(min.error) errors.push(t("err_min"));
+      if(errors.length){ showErrors("stock-errors", errors); return; }
+      update(function(){
+        state.stock.push({ id: uid("stok"), name:name, qty:qty.value, unit:unit, min:min.value });
+      }, t("announce_item_added",{item:name}));
+    });
+  }
+
+  function bindPengaturan(){
+    function setOk(msg){
+      var ok = $("set-sukses");
+      if(ok){ ok.textContent = msg; ok.className = "sukses open"; }
+      announce(msg);
+    }
+    function setErr(msg){
+      showErrors("set-errors", [msg]);
+      var ok = $("set-sukses");
+      if(ok) ok.className = "sukses";
+    }
+
+    each("[data-lang]", function(btn){
+      btn.addEventListener("click", function(){
+        var lang = btn.getAttribute("data-lang");
+        if(lang === state.lang) return;
+        state.lang = lang;
+        save();
+        render();
+        announce(t("announce_lang"));
+      });
+    });
+
+    each("[data-member-delete]", function(btn){
+      btn.addEventListener("click", function(){
+        var name = btn.getAttribute("data-member-delete");
+        if(state.members.length <= 1){ setErr(t("err_member_last")); return; }
+        var bal = balances();
+        if(bal[name] !== 0){
+          setErr(t("cant_delete_balance",{name:name, amt:rpSigned(bal[name])}));
+          return;
+        }
+        var used = state.bills.some(function(b){
+          return b.payer===name || b.participants.indexOf(name)>=0;
+        }) || state.payments.some(function(p){
+          return p.from===name || p.to===name;
+        });
+        if(used){ setErr(t("cant_delete_used",{name:name})); return; }
+        update(function(){
+          state.members = state.members.filter(function(m){ return m!==name; });
+          for(var key in state.choreOverrides){
+            if(state.choreOverrides[key]===name) delete state.choreOverrides[key];
+          }
+        }, t("announce_member_deleted",{name:name}));
+      });
+    });
+
+    var memberForm = $("form-member");
+    if(memberForm) memberForm.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var name = $("f-member").value.trim();
+      if(!name){ setErr(t("err_member_empty")); return; }
+      var dup = state.members.some(function(m){
+        return m.toLowerCase() === name.toLowerCase();
+      });
+      if(dup){ setErr(t("err_member_dup")); return; }
+      update(function(){ state.members.push(name); },
+        t("announce_member_added",{name:name}));
+    });
+
+    each("[data-due-delete]", function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-due-delete");
+        update(function(){
+          state.dues = state.dues.filter(function(d){ return d.id!==id; });
+        });
+      });
+    });
+    var dueForm = $("form-due");
+    if(dueForm) dueForm.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var name = $("f-due-name").value.trim();
+      var day = parseCount($("f-due-day").value);
+      var errors = [];
+      if(!name) errors.push(t("err_due_name"));
+      if(day.error || day.value<1 || day.value>31) errors.push(t("err_due_day"));
+      if(errors.length){ showErrors("set-errors", errors); return; }
+      update(function(){
+        state.dues.push({ id: uid("tempo"), name:name, day:day.value });
+      }, t("announce_due_added",{name:name}));
+    });
+
+    var pendingAction = null;
+    function askConfirm(text, action){
+      pendingAction = action;
+      $("confirm-text").textContent = text;
+      $("confirm-box").classList.add("open");
+      $("confirm-box").scrollIntoView({behavior:"smooth", block:"center"});
+    }
+    $("btn-reset").addEventListener("click", function(){
+      askConfirm(t("reset_confirm"), function(){
+        var lang = state.lang;
+        state = sample();
+        state.lang = lang;
+        corruptFound = false;
+        weekOffset = 0;
+        save(); render();
+        announce(t("announce_reset"));
+        window.scrollTo({top:0, behavior:"smooth"});
+      });
+    });
+    $("btn-empty").addEventListener("click", function(){
+      askConfirm(t("empty_confirm"), function(){
+        state.bills = []; state.payments = [];
+        state.tasks = []; state.choreDone = {};
+        state.choreOverrides = {}; state.choreLog = [];
+        state.stock = []; state.dues = [];
+        state.sample = false;
+        corruptFound = false;
+        weekOffset = 0;
+        save(); render();
+        announce(t("announce_empty"));
+      });
+    });
+    $("confirm-yes").addEventListener("click", function(){
+      var action = pendingAction;
+      pendingAction = null;
+      if(action) action();
+    });
+    $("confirm-no").addEventListener("click", function(){
+      pendingAction = null;
+      $("confirm-box").classList.remove("open");
+    });
+
+    $("btn-export").addEventListener("click", function(){
+      var blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "kosku-data.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    });
+    $("btn-import").addEventListener("click", function(){
+      $("import-file").click();
+    });
+    /* handler impor dipasang sekali di init; pesan hasilnya lewat setOk/setErr global */
+    window.__koskuImportDone = function(ok){
+      if(currentPage !== "pengaturan") return;
+      if(ok) setOk(t("import_ok")); else setErr(t("import_fail"));
+    };
+  }
+
+  function bindPage(){
+    if(currentPage==="beranda") bindBeranda();
+    else if(currentPage==="patungan") bindPatungan();
+    else if(currentPage==="piket") bindPiket();
+    else if(currentPage==="stok") bindStok();
+    else bindPengaturan();
+  }
+
+  /* ================= init ================= */
+  $("corrupt-reset").addEventListener("click", function(){
+    var lang = state.lang;
+    state = sample();
+    state.lang = lang;
+    corruptFound = false;
+    try{ window.localStorage.removeItem(KEY); }catch(e){}
+    save(); render();
+    announce(t("announce_reset"));
+  });
+  $("corrupt-dismiss").addEventListener("click", function(){
+    corruptFound = false;
+    renderChrome();
+  });
+  $("import-file").addEventListener("change", function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var ok = false;
+      try{
+        var parsed = JSON.parse(String(reader.result));
+        if(validState(parsed)){
+          state = parsed;
+          corruptFound = false;
+          weekOffset = 0;
+          save();
+          ok = true;
+        }
+      }catch(e){ ok = false; }
+      render();
+      if(window.__koskuImportDone) window.__koskuImportDone(ok);
+      announce(ok ? t("import_ok") : t("import_fail"));
+    };
+    reader.onerror = function(){
+      if(window.__koskuImportDone) window.__koskuImportDone(false);
+    };
+    reader.readAsText(file);
+  });
+
+  /* Satu handler delegasi untuk semua navigasi: tombol Pengaturan
+     melayang, tombol kembali ke Beranda, titik klik hero, tombol
+     cepat, dan kartu Beranda. Dipasang sekali di document,
+     jadi tetap hidup setelah render ulang halaman mana pun. */
+  document.addEventListener("click", function(ev){
+    var el = ev.target;
+    while(el && el !== document){
+      if(el.getAttribute && (el.getAttribute("data-nav") || el.getAttribute("data-goto"))){
+        ev.preventDefault();
+        navigate(el.getAttribute("data-nav") || el.getAttribute("data-goto"),
+                 el.getAttribute("data-focus"),
+                 ev.detail === 0); /* klik keyboard: detail 0 */
+        return;
+      }
+      el = el.parentNode;
+    }
+  });
+  window.addEventListener("hashchange", function(){
+    var page = "";
+    try{ page = String(window.location.hash || "").replace(/^#\//,"").split("/")[0]; }catch(e){}
+    if(PAGES.indexOf(page)>=0 && page !== currentPage) navigate(page);
+  });
+  route();
+})();
+</script>
+</body>
+</html>
